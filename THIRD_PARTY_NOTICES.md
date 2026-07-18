@@ -1,0 +1,32 @@
+# 第三方权利与素材声明
+
+## 米哈游 / HoYoverse /《崩坏3》/ 爱莉希雅
+
+本项目是非官方、非营利同人项目，与米哈游、HoYoverse 及其关联方不存在隶属、赞助、认可或官方合作关系。
+
+爱莉希雅、《崩坏3》及其相关名称、角色设定、世界观、商标和其他知识产权归米哈游及相应权利人所有。本仓库仅保留用于本项目同人主题的视觉素材，不提供来源未确认的官方素材包或动态壁纸包。
+
+依据 HoYoLAB 发布的《Honkai Impact 3rd Fan Work Guide》附上声明：
+
+> © All rights reserved by miHoYo
+>
+> Other properties and any right, title, and interest thereof and therein (intellectual property rights included) not derived from Honkai Impact 3rd belong to their respective owners.
+
+参考：https://www.hoyolab.com/article/1463874
+
+该指南明确存在适用地区与作品版本限制；本声明不等于对任意官方素材的重新授权，也不替代对每个素材来源的核验。若权利人提出合理移除请求，维护者将优先处理。
+
+## OpenAI / ChatGPT / Codex
+
+OpenAI、ChatGPT、Codex、GPT 及相关名称和标志是 OpenAI 的商标或财产。本项目仅描述其兼容对象，与 OpenAI 不存在隶属、赞助、认可或官方合作关系。
+
+公开发行版不把 GPT 品牌用于 App 名称，也不把 OpenAI 标志并入项目图标或品牌。参考：https://openai.com/brand/
+
+## 用户导入素材
+
+用户通过本地文件选择器导入的图片、视频和主题文件不会自动进入本仓库。用户应自行确认其拥有使用、修改和展示这些文件的权利。
+
+## 软件许可证边界
+
+根目录 `LICENSE` 只授权本项目贡献者有权授权的软件源码和文档；它不授予任何第三方角色、商标、平台名称或素材的权利。
+

@@ -1,0 +1,624 @@
+import SwiftUI
+import AppKit
+import AVFoundation
+
+enum DeploymentMode: String, CaseIterable, Identifiable {
+    case dynamic = "动态部署"
+    case staticImage = "静态部署"
+    var id: String { rawValue }
+}
+
+struct ThemePreset: Identifiable, Codable, Hashable {
+    let id: String
+    let name: String
+    let subtitle: String
+    let artwork: String?
+    let background: String
+    let panel: String
+    let panelAlt: String
+    let accent: String
+    let accentAlt: String
+    let secondary: String
+    let highlight: String
+    let text: String
+    let muted: String
+    let line: String
+    let opacity: Double
+    let brightness: Double
+    let saturation: Double
+}
+
+@main
+struct QingyuThemeStudioApp: App {
+    @StateObject private var model = ThemeModel()
+
+    var body: some Scene {
+        WindowGroup("清煜主题工坊") {
+            ContentView()
+                .environmentObject(model)
+                .frame(minWidth: 820, minHeight: 760)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("关于 清煜主题工坊") { model.showAbout() }
+            }
+        }
+    }
+}
+
+@MainActor
+final class ThemeModel: ObservableObject {
+    @Published var opacity = 0.82
+    @Published var brightness = 0.78
+    @Published var blur = 0.0
+    @Published var saturation = 1.0
+    @Published var taskBackground = true
+    @Published var particles = false
+    @Published var deploymentMode: DeploymentMode = .dynamic
+    @Published var selectedPresetID = "elysia-origin"
+    @Published var videoURL: URL?
+    @Published var imageURL: URL?
+    @Published var posterURL: URL?
+    @Published var presets: [ThemePreset] = ThemeModel.builtInPresets
+    @Published var status = "准备就绪"
+    @Published var isBusy = false
+    private let fm = FileManager.default
+    private var supportURL: URL {
+        fm.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/QingyuThemeStudio", isDirectory: true)
+    }
+    private var themeURL: URL { supportURL.appendingPathComponent("theme", isDirectory: true) }
+    private var presetURL: URL { supportURL.appendingPathComponent("presets", isDirectory: true) }
+    private var engineURL: URL {
+        Bundle.main.resourceURL!.appendingPathComponent("Engine", isDirectory: true)
+    }
+    init() {
+        prepareStarterAssets()
+        loadSavedSettings()
+        refreshRunningThemeEngineIfNeeded()
+    }
+
+    var selectedPreset: ThemePreset {
+        presets.first(where: { $0.id == selectedPresetID }) ?? Self.builtInPresets[0]
+    }
+
+    static let builtInPresets: [ThemePreset] = [
+        ThemePreset(id: "elysia-origin", name: "始源花海", subtitle: "爱莉希雅 · 晨光水晶花庭", artwork: "elysia-origin-hero.png", background: "#f6f7ff", panel: "#fffaff", panelAlt: "#eefbff", accent: "#f36eae", accentAlt: "#ffc4df", secondary: "#75d5e8", highlight: "#9b78dc", text: "#24334a", muted: "#76839a", line: "rgba(117, 213, 232, .32)", opacity: 0.88, brightness: 0.98, saturation: 0.94)
+    ]
+
+    func chooseVideo() {
+        let panel = NSOpenPanel()
+        panel.title = "选择 MP4 动态壁纸"
+        panel.allowedContentTypes = [.mpeg4Movie]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let source = panel.url else { return }
+        importAsset(source, named: "background-video.mp4") {
+            self.videoURL = $0
+            self.status = "正在从视频生成聊天页静态画面…"
+            do {
+                self.posterURL = try self.generatePoster(from: $0)
+                self.status = "视频与聊天页静态画面已准备好"
+            } catch {
+                self.status = "视频已导入，但静态画面生成失败：\(error.localizedDescription)"
+            }
+        }
+    }
+
+    func chooseImage() {
+        let panel = NSOpenPanel()
+        panel.title = "选择静态壁纸"
+        panel.allowedContentTypes = [.png, .jpeg, .webP]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let source = panel.url else { return }
+        let ext = source.pathExtension.lowercased().isEmpty ? "png" : source.pathExtension.lowercased()
+        importAsset(source, named: "background.\(ext)") { self.imageURL = $0 }
+    }
+
+    func selectPreset(_ preset: ThemePreset) {
+        selectedPresetID = preset.id
+        opacity = preset.opacity
+        brightness = preset.brightness
+        saturation = preset.saturation
+        if let artwork = preset.artwork {
+            let bundled = Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/theme-art/\(artwork)")
+            let custom = presetURL.appendingPathComponent(artwork)
+            if let source = [bundled, custom].compactMap({ $0 }).first(where: { fm.fileExists(atPath: $0.path) }) {
+                let destination = themeURL.appendingPathComponent(artwork)
+                do {
+                    if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
+                    try fm.copyItem(at: source, to: destination)
+                    imageURL = destination
+                    deploymentMode = .staticImage
+                    taskBackground = true
+                } catch {
+                    status = "主题图片无法准备：\(error.localizedDescription)"
+                    return
+                }
+            }
+        }
+        status = "已选择“\(preset.name)”，点击“应用主题”部署"
+    }
+
+    func importPreset() {
+        let panel = NSOpenPanel()
+        panel.title = "导入设计主题 JSON"
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let source = panel.url else { return }
+        do {
+            let preset = try JSONDecoder().decode(ThemePreset.self, from: Data(contentsOf: source))
+            guard !preset.id.isEmpty, !preset.name.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+            try fm.createDirectory(at: presetURL, withIntermediateDirectories: true)
+            let destination = presetURL.appendingPathComponent("\(preset.id).json")
+            try Data(contentsOf: source).write(to: destination, options: .atomic)
+            presets.removeAll(where: { $0.id == preset.id })
+            presets.append(preset)
+            selectPreset(preset)
+        } catch {
+            status = "主题文件无法导入：\(error.localizedDescription)"
+        }
+    }
+
+    func showPresetFolder() {
+        try? fm.createDirectory(at: presetURL, withIntermediateDirectories: true)
+        NSWorkspace.shared.activateFileViewerSelecting([presetURL])
+    }
+
+    func applyTheme() {
+        do {
+            try writeTheme()
+            run(script: "start-private-theme.sh", arguments: ["--port", "9341", "--prompt-restart"], running: "正在应用主题…")
+        } catch {
+            status = "无法保存主题：\(error.localizedDescription)"
+        }
+    }
+
+    func pauseTheme() {
+        run(script: "pause-private-theme.sh", arguments: ["--port", "9341"], running: "正在暂停主题…")
+    }
+
+    private func refreshRunningThemeEngineIfNeeded() {
+        let stateURL = supportURL.appendingPathComponent("state.json")
+        guard let data = try? Data(contentsOf: stateURL),
+              let state = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let runningVersion = state["skinVersion"] as? String,
+              let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+              runningVersion != currentVersion,
+              ((state["injectorPid"] as? NSNumber)?.intValue ?? 0) > 0 else { return }
+        let port = (state["port"] as? NSNumber)?.intValue ?? 9341
+        run(
+            script: "refresh-private-theme.sh",
+            arguments: ["--port", String(port)],
+            running: "发现运行中的旧版主题引擎，正在安全热更新…"
+        )
+    }
+
+    func resetVisualSettings() {
+        opacity = 0.82
+        brightness = 0.78
+        blur = 0
+        saturation = 1
+        taskBackground = true
+        particles = false
+        status = "已恢复舒适阅读预设，点击“应用主题”生效"
+    }
+
+    func showAssetsInFinder() {
+        try? fm.createDirectory(at: themeURL, withIntermediateDirectories: true)
+        NSWorkspace.shared.activateFileViewerSelecting([themeURL])
+    }
+
+    func showAbout() {
+        let alert = NSAlert()
+        alert.messageText = "清煜主题工坊"
+        alert.informativeText = "非官方、免费且仅供非商业使用的本地主题工坊。不会修改官方客户端文件或签名。"
+        alert.addButton(withTitle: "好")
+        alert.runModal()
+    }
+
+    private func prepareStarterAssets() {
+        try? fm.createDirectory(at: themeURL, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let defaultImage = themeURL.appendingPathComponent("default-background.png")
+        if !fm.fileExists(atPath: defaultImage.path),
+           let bundled = Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/default-background.png") {
+            try? fm.copyItem(at: bundled, to: defaultImage)
+        }
+        imageURL = defaultImage
+
+        let localVideo = themeURL.appendingPathComponent("background-video.mp4")
+        if fm.fileExists(atPath: localVideo.path) { videoURL = localVideo }
+        let poster = themeURL.appendingPathComponent("video-poster.jpg")
+        if fm.fileExists(atPath: poster.path) {
+            posterURL = poster
+        } else if fm.fileExists(atPath: localVideo.path) {
+            posterURL = try? generatePoster(from: localVideo)
+        }
+    }
+
+    private func loadCustomPresets() {
+        try? fm.createDirectory(at: presetURL, withIntermediateDirectories: true)
+        guard let files = try? fm.contentsOfDirectory(at: presetURL, includingPropertiesForKeys: nil) else { return }
+        for file in files where file.pathExtension.lowercased() == "json" && file.lastPathComponent != "主题设计模板.json" {
+            guard let data = try? Data(contentsOf: file),
+                  let preset = try? JSONDecoder().decode(ThemePreset.self, from: data) else { continue }
+            presets.removeAll(where: { $0.id == preset.id })
+            presets.append(preset)
+        }
+    }
+
+    private func loadSavedSettings() {
+        let url = supportURL.appendingPathComponent("preferences.json")
+        guard let data = try? Data(contentsOf: url),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        opacity = object["opacity"] as? Double ?? opacity
+        brightness = object["brightness"] as? Double ?? brightness
+        blur = object["blur"] as? Double ?? blur
+        saturation = object["saturation"] as? Double ?? saturation
+        taskBackground = object["taskBackground"] as? Bool ?? taskBackground
+        particles = object["particles"] as? Bool ?? particles
+        deploymentMode = DeploymentMode(rawValue: object["deploymentMode"] as? String ?? "") ?? deploymentMode
+        selectedPresetID = object["selectedPresetID"] as? String ?? selectedPresetID
+        if deploymentMode == .dynamic { taskBackground = true }
+        if let artwork = selectedPreset.artwork {
+            let savedArtwork = themeURL.appendingPathComponent(artwork)
+            if fm.fileExists(atPath: savedArtwork.path) { imageURL = savedArtwork }
+        }
+    }
+
+    private func importAsset(_ source: URL, named filename: String, completion: (URL) -> Void) {
+        do {
+            try fm.createDirectory(at: themeURL, withIntermediateDirectories: true)
+            let destination = themeURL.appendingPathComponent(filename)
+            if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
+            try fm.copyItem(at: source, to: destination)
+            completion(destination)
+            status = "已导入：\(source.lastPathComponent)"
+        } catch {
+            status = "导入失败：\(error.localizedDescription)"
+        }
+    }
+
+    private func generatePoster(from video: URL) throws -> URL {
+        let asset = AVURLAsset(url: video)
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 3840, height: 2160)
+        let image = try generator.copyCGImage(at: CMTime(seconds: 1, preferredTimescale: 600), actualTime: nil)
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        guard let data = bitmap.representation(using: .jpeg, properties: [.compressionFactor: 0.92]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let destination = themeURL.appendingPathComponent("video-poster.jpg")
+        try data.write(to: destination, options: .atomic)
+        return destination
+    }
+
+    private func writeTheme() throws {
+        try fm.createDirectory(at: themeURL, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let preferredImage = deploymentMode == .dynamic ? (posterURL ?? imageURL) : imageURL
+        var image = preferredImage?.lastPathComponent ?? "default-background.png"
+        if !fm.fileExists(atPath: themeURL.appendingPathComponent(image).path) { image = "default-background.png" }
+        let preset = selectedPreset
+        var theme: [String: Any] = [
+            "schemaVersion": 1,
+            "id": preset.id,
+            "name": preset.name,
+            "brandSubtitle": "PERSONAL CODEX THEME",
+            "tagline": "愿每一次创造，都如飞花般绚丽。",
+            "projectPrefix": "选择项目 · ",
+            "projectLabel": "选择项目",
+            "statusText": "PERSONAL THEME",
+            "quote": "MAKE SOMETHING WONDERFUL",
+            "image": image,
+            "colors": [
+                "background": preset.background, "panel": preset.panel, "panelAlt": preset.panelAlt,
+                "accent": preset.accent, "accentAlt": preset.accentAlt, "secondary": preset.secondary,
+                "highlight": preset.highlight, "text": preset.text, "muted": preset.muted,
+                "line": preset.line
+            ],
+            "effects": [
+                "opacity": opacity, "brightness": brightness, "blur": blur,
+                "saturation": saturation,
+                "taskBackground": deploymentMode == .dynamic ? true : taskBackground,
+                "particles": particles
+            ]
+        ]
+        if deploymentMode == .dynamic, let videoURL, fm.fileExists(atPath: videoURL.path) {
+            theme["video"] = videoURL.lastPathComponent
+        }
+        let themeData = try JSONSerialization.data(withJSONObject: theme, options: [.prettyPrinted, .sortedKeys])
+        try themeData.write(to: themeURL.appendingPathComponent("theme.json"), options: .atomic)
+
+        let preferences: [String: Any] = [
+            "opacity": opacity, "brightness": brightness, "blur": blur,
+            "saturation": saturation, "taskBackground": taskBackground, "particles": particles,
+            "deploymentMode": deploymentMode.rawValue, "selectedPresetID": selectedPresetID
+        ]
+        let preferenceData = try JSONSerialization.data(withJSONObject: preferences, options: [.prettyPrinted, .sortedKeys])
+        try preferenceData.write(to: supportURL.appendingPathComponent("preferences.json"), options: .atomic)
+    }
+
+    private func run(script: String, arguments: [String], running: String) {
+        guard !isBusy else { return }
+        let scriptURL = engineURL.appendingPathComponent("scripts/\(script)")
+        guard fm.fileExists(atPath: scriptURL.path) else {
+            status = "主题引擎缺失，请重新安装 App"
+            return
+        }
+        isBusy = true
+        status = running
+        let task = Process()
+        let pipe = Pipe()
+        task.executableURL = URL(fileURLWithPath: "/bin/bash")
+        task.arguments = [scriptURL.path] + arguments
+        task.standardOutput = pipe
+        task.standardError = pipe
+        task.environment = ProcessInfo.processInfo.environment
+        task.terminationHandler = { [weak self] process in
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            Task { @MainActor in
+                self?.isBusy = false
+                if process.terminationStatus == 0 {
+                    self?.status = text.isEmpty ? "操作完成" : text.components(separatedBy: .newlines).last ?? "操作完成"
+                } else {
+                    self?.status = text.isEmpty ? "操作没有完成" : text.components(separatedBy: .newlines).last ?? "操作没有完成"
+                }
+            }
+        }
+        do { try task.run() }
+        catch {
+            isBusy = false
+            status = "无法启动主题引擎：\(error.localizedDescription)"
+        }
+    }
+}
+
+struct ContentView: View {
+    @EnvironmentObject private var model: ThemeModel
+
+    private var appVersionLabel: String {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let version = info["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info["CFBundleVersion"] as? String ?? "?"
+        return "v\(version)（构建 \(build)）"
+    }
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red: 0.12, green: 0.07, blue: 0.15), Color(red: 0.28, green: 0.12, blue: 0.27), Color(red: 0.10, green: 0.08, blue: 0.17)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                .ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 18) {
+                    header
+                    curatedPreview
+                    themeLibrary
+                    statusCard
+                }
+                .padding(24)
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var curatedPreview: some View {
+        ZStack(alignment: .leading) {
+            if let path = Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/theme-art/elysia-origin-hero.png").path,
+               let artwork = NSImage(contentsOfFile: path) {
+                Image(nsImage: artwork)
+                    .resizable()
+                    .scaledToFill()
+            }
+            LinearGradient(colors: [.white.opacity(0.94), .white.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing)
+            VStack(alignment: .leading, spacing: 9) {
+                Text("CURATED THEME 01").font(.caption2.weight(.bold)).tracking(2.1).foregroundStyle(Color(red: 0.32, green: 0.69, blue: 0.80))
+                Text("始源花海").font(.system(size: 34, weight: .bold, design: .serif)).foregroundStyle(Color(red: 0.18, green: 0.25, blue: 0.35))
+                Text("爱莉希雅 · 晨光水晶花庭").font(.headline).foregroundStyle(Color(red: 0.74, green: 0.34, blue: 0.56))
+                Text("完整设计、完整适配、通过验收后才会出现在这里。")
+                    .font(.callout).foregroundStyle(Color(red: 0.35, green: 0.42, blue: 0.51))
+            }.padding(.leading, 34)
+        }
+        .frame(height: 238)
+        .clipShape(RoundedRectangle(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color(red: 0.45, green: 0.82, blue: 0.90).opacity(0.55)))
+        .shadow(color: Color(red: 0.35, green: 0.63, blue: 0.76).opacity(0.18), radius: 24, y: 10)
+        .onTapGesture { model.selectPreset(model.presets[0]) }
+    }
+
+    private var deploymentBar: some View {
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("部署方式").font(.headline)
+                Text(model.deploymentMode == .dynamic ? "首页播放视频，聊天页使用自动截取的静态画面" : "首页和聊天页都使用静态图片")
+                    .font(.caption).foregroundStyle(.white.opacity(0.58))
+            }
+            Spacer()
+            Picker("部署方式", selection: $model.deploymentMode) {
+                ForEach(DeploymentMode.allCases) { mode in Text(mode.rawValue).tag(mode) }
+            }
+            .pickerStyle(.segmented).frame(width: 270)
+        }
+        .padding(16).background(.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.10)))
+    }
+
+    private var themeLibrary: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("精选主题", systemImage: "seal.fill").font(.headline)
+                Spacer()
+                Label("DIY 模块暂未开放", systemImage: "lock.fill")
+                    .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.52))
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+              HStack(spacing: 12) {
+                ForEach(model.presets) { preset in
+                    Button { model.selectPreset(preset) } label: {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 6) {
+                                Circle().fill(Color(hex: preset.accent)).frame(width: 18, height: 18)
+                                Circle().fill(Color(hex: preset.secondary)).frame(width: 18, height: 18)
+                                Circle().fill(Color(hex: preset.highlight)).frame(width: 18, height: 18)
+                                Spacer()
+                                if model.selectedPresetID == preset.id {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Color(hex: preset.accent))
+                                }
+                            }
+                            Text(preset.name).font(.subheadline.weight(.bold)).foregroundStyle(Color(hex: preset.text))
+                            Text(preset.subtitle).font(.caption2).foregroundStyle(Color(hex: preset.muted)).lineLimit(1)
+                        }
+                        .padding(13).frame(width: 238, alignment: .leading)
+                        .background(LinearGradient(colors: [Color(hex: preset.background), Color(hex: preset.panelAlt)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 15))
+                        .overlay(RoundedRectangle(cornerRadius: 15).stroke(model.selectedPresetID == preset.id ? Color(hex: preset.accent) : .white.opacity(0.09), lineWidth: model.selectedPresetID == preset.id ? 2 : 1))
+                    }.buttonStyle(.plain)
+                }
+              }
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: 14) {
+            Image(nsImage: NSApplication.shared.applicationIconImage)
+                .resizable()
+                .scaledToFill()
+                .frame(width: 58, height: 58)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .shadow(color: .pink.opacity(0.45), radius: 18)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 9) {
+                    Text("清煜主题工坊").font(.system(size: 28, weight: .bold, design: .rounded))
+                    Text(appVersionLabel)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(.white.opacity(0.08), in: Capsule())
+                }
+                Text("非官方 · 免费非商业 · 精选主题一键应用").foregroundStyle(.white.opacity(0.68))
+            }
+            Spacer()
+            Label("不修改官方程序", systemImage: "checkmark.shield.fill")
+                .font(.callout.weight(.semibold)).foregroundStyle(Color(red: 0.75, green: 1, blue: 0.83))
+        }
+    }
+
+    private var mediaCard: some View {
+        card(title: "壁纸素材", icon: "photo.on.rectangle.angled") {
+            VStack(alignment: .leading, spacing: 13) {
+                assetRow(title: "动态壁纸", value: model.videoURL?.lastPathComponent ?? "尚未选择", icon: "film") { model.chooseVideo() }
+                assetRow(title: "静态壁纸", value: model.imageURL?.lastPathComponent ?? "默认壁纸", icon: "photo") { model.chooseImage() }
+                HStack(spacing: 10) {
+                    Image(systemName: "rectangle.inset.filled.and.person.filled").frame(width: 24).foregroundStyle(.pink)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("视频聊天页画面").font(.subheadline.weight(.semibold))
+                        Text(model.posterURL?.lastPathComponent ?? "导入视频后自动生成").font(.caption).foregroundStyle(.white.opacity(0.5))
+                    }
+                    Spacer()
+                    Image(systemName: model.posterURL == nil ? "clock" : "checkmark.circle.fill").foregroundStyle(model.posterURL == nil ? .yellow : .green)
+                }
+                Divider().overlay(.white.opacity(0.12))
+                Label(model.deploymentMode == .dynamic ? "MP4 保留原始分辨率；聊天页自动改用视频静态画面。" : "静态图片会同时适配首页和聊天页面。", systemImage: "eye.fill")
+                    .font(.callout).foregroundStyle(.white.opacity(0.68)).fixedSize(horizontal: false, vertical: true)
+                Button("在访达中查看素材库") { model.showAssetsInFinder() }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var controlsCard: some View {
+        card(title: "视觉适配", icon: "slider.horizontal.3") {
+            VStack(spacing: 12) {
+                slider("透明度", value: $model.opacity, range: 0.15...1, format: "%.0f%%", multiplier: 100)
+                slider("亮度", value: $model.brightness, range: 0.3...1.4, format: "%.0f%%", multiplier: 100)
+                slider("模糊", value: $model.blur, range: 0...24, format: "%.0f px")
+                slider("饱和度", value: $model.saturation, range: 0...2, format: "%.0f%%", multiplier: 100)
+                Divider().overlay(.white.opacity(0.12))
+                Toggle(model.deploymentMode == .dynamic ? "聊天页静态画面（动态模式必选）" : "聊天页显示静态背景", isOn: $model.taskBackground)
+                    .disabled(model.deploymentMode == .dynamic)
+                Toggle("显示漂浮粒子装饰", isOn: $model.particles)
+                Button("恢复舒适阅读预设") { model.resetVisualSettings() }.buttonStyle(.plain).foregroundStyle(.pink)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var statusCard: some View {
+        VStack(spacing: 14) {
+            HStack {
+                ProgressView().controlSize(.small).opacity(model.isBusy ? 1 : 0)
+                Text(model.status).font(.callout).foregroundStyle(.white.opacity(0.76)).lineLimit(2)
+                Spacer()
+            }
+            HStack(spacing: 12) {
+                Button { model.applyTheme() } label: { Label("应用主题", systemImage: "wand.and.stars") }
+                    .buttonStyle(PinkButtonStyle()).disabled(model.isBusy)
+                Button { model.pauseTheme() } label: { Label("暂停并恢复清晰界面", systemImage: "pause.circle") }
+                    .buttonStyle(.bordered).controlSize(.large).disabled(model.isBusy)
+                Spacer()
+                Text("首次启用可能需要确认重启 Codex").font(.caption).foregroundStyle(.white.opacity(0.45))
+            }
+        }
+        .padding(18).background(.black.opacity(0.20), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).stroke(.white.opacity(0.10)))
+    }
+
+    private func card<Content: View>(title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 15) {
+            Label(title, systemImage: icon).font(.headline)
+            content()
+        }
+        .padding(18).background(.white.opacity(0.075), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(.white.opacity(0.11)))
+    }
+
+    private func assetRow(title: String, value: String, icon: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon).frame(width: 24).foregroundStyle(.pink)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(value).font(.caption).foregroundStyle(.white.opacity(0.5)).lineLimit(1)
+            }
+            Spacer()
+            Button("选择", action: action).buttonStyle(.bordered)
+        }
+    }
+
+    private func slider(_ title: String, value: Binding<Double>, range: ClosedRange<Double>, format: String, multiplier: Double = 1) -> some View {
+        VStack(spacing: 4) {
+            HStack { Text(title).font(.subheadline); Spacer(); Text(String(format: format, value.wrappedValue * multiplier)).font(.caption.monospacedDigit()).foregroundStyle(.white.opacity(0.58)) }
+            Slider(value: value, in: range).tint(.pink)
+        }
+    }
+}
+
+struct PinkButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .padding(.horizontal, 22).padding(.vertical, 11)
+            .background(LinearGradient(colors: [Color(red: 1, green: 0.42, blue: 0.72), Color(red: 0.68, green: 0.36, blue: 0.95)], startPoint: .leading, endPoint: .trailing), in: Capsule())
+            .foregroundStyle(.white)
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .shadow(color: .pink.opacity(0.28), radius: 10, y: 4)
+    }
+}
+
+extension Color {
+    init(hex: String) {
+        let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        var value: UInt64 = 0
+        Scanner(string: cleaned).scanHexInt64(&value)
+        let red, green, blue: Double
+        if cleaned.count == 6 {
+            red = Double((value >> 16) & 0xff) / 255
+            green = Double((value >> 8) & 0xff) / 255
+            blue = Double(value & 0xff) / 255
+        } else {
+            red = 1; green = 1; blue = 1
+        }
+        self.init(red: red, green: green, blue: blue)
+    }
+}
