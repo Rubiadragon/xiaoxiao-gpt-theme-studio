@@ -26,7 +26,7 @@ START_ERROR_LOG="$STATE_ROOT/start-error.log"
 CODEX_APP_JOB_LABEL="com.rubiadragon.qingyu-theme-studio.app"
 INJECTOR_JOB_LABEL="com.rubiadragon.qingyu-theme-studio.injector"
 EXPECTED_CODEX_TEAM_ID="${CODEX_EXPECTED_TEAM_ID:-2DC432GLL2}"
-SKIN_VERSION="0.7.9"
+SKIN_VERSION="0.7.10"
 
 fail() {
   local message="$*"
@@ -34,7 +34,7 @@ fail() {
     /bin/mkdir -p "$STATE_ROOT" 2>/dev/null || true
     printf '%s %s\n' "$(/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')" "$message" >> "$START_ERROR_LOG" 2>/dev/null || true
   fi
-  printf '清煜主题工坊: %s\n' "$message" >&2
+  printf '小小GPT美化工坊: %s\n' "$message" >&2
   exit 1
 }
 

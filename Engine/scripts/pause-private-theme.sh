@@ -68,9 +68,9 @@ fi
 ' "$STATE_PATH" "$PORT" "$THEME_DIR" "$PROJECT_ROOT"
 
 if [ "$REMOVED" = "true" ]; then
-  printf '清煜主题工坊已暂停，Codex 保持运行。\n'
+  printf '小小GPT美化工坊已暂停，Codex 保持运行。\n'
 elif codex_is_running; then
-  printf '清煜主题工坊后台已停止；当前会话未能即时清除。\n'
+  printf '小小GPT美化工坊后台已停止；当前会话未能即时清除。\n'
 else
-  printf '清煜主题工坊已暂停（Codex 当前未运行）。\n'
+  printf '小小GPT美化工坊已暂停（Codex 当前未运行）。\n'
 fi

@@ -1,8 +1,10 @@
-# 清煜主题工坊
+# 小小GPT美化工坊
 
 一个面向 macOS Codex / ChatGPT 桌面客户端的非官方本地主题工坊。当前公开版内置“始源花海（爱莉希雅）”精选主题，并保留动态首页、静态任务页、交互光标、长对话性能模式、后台/空闲省电、Shell 与文件预览适配等能力。
 
 > 本项目免费、源码公开且仅授权非商业使用；不得售卖、付费分发、捆绑收费或用于其他商业用途。由于许可证限制商业使用，它不是 OSI 定义下的“开源软件”。
+>
+> “GPT”是 OpenAI 的商标。该名称由项目维护者指定，本项目未获 OpenAI 授权或认可；公开发行仍存在品牌合规风险，并会配合合理的更名要求。
 
 ## 实际效果
 
@@ -39,24 +41,24 @@
 ## 安装
 
 ```bash
-git clone https://github.com/Rubiadragon/qingyu-theme-studio.git
-cd qingyu-theme-studio
+git clone https://github.com/Rubiadragon/xiaoxiao-gpt-theme-studio.git
+cd xiaoxiao-gpt-theme-studio
 chmod +x build-app.sh Engine/scripts/*.sh
 ./build-app.sh
-open "$HOME/Applications/清煜主题工坊.app"
+open "$HOME/Applications/小小GPT美化工坊.app"
 ```
 
-构建脚本会在本地编译并进行 ad-hoc 签名，然后安装到 `~/Applications/清煜主题工坊.app`。它不会改写系统 Applications 目录中的官方客户端。
+构建脚本会在本地编译并进行 ad-hoc 签名，然后安装到 `~/Applications/小小GPT美化工坊.app`。它不会改写系统 Applications 目录中的官方客户端。
 
 ## 使用
 
-1. 打开“清煜主题工坊”。
+1. 打开“小小GPT美化工坊”。
 2. 选择内置“始源花海”或导入自己的图片 / MP4。
 3. 调整透明度、亮度、饱和度和性能选项。
 4. 点击“应用主题”；若官方客户端已在无调试端点状态运行，按提示重启一次。
 5. 想恢复官方外观时点击“暂停主题”。
 
-官方客户端更新后，先完全退出官方客户端，再从“清煜主题工坊”重新应用。不要修改或重新签名官方 App。
+官方客户端更新后，先完全退出官方客户端，再从“小小GPT美化工坊”重新应用。不要修改或重新签名官方 App。
 
 ## 公开版与私人开发版的区别
 
@@ -98,4 +100,4 @@ open "$HOME/Applications/清煜主题工坊.app"
 
 ## OpenAI 声明
 
-Codex、ChatGPT、OpenAI 及相关标志是 OpenAI 的商标或财产。本项目仅描述兼容对象，不隶属于 OpenAI，也不代表 OpenAI 的认可、赞助或合作；公开版不在应用名称和图标中使用 GPT 品牌或 OpenAI 标志。
+Codex、ChatGPT、GPT、OpenAI 及相关标志是 OpenAI 的商标或财产。本项目仅描述兼容对象，不隶属于 OpenAI，也不代表 OpenAI 的认可、赞助或合作。公开版名称按维护者要求包含“GPT”，但不主张该商标权，也不把 OpenAI 标志并入项目图标；若权利人提出合理要求，将再次更名。

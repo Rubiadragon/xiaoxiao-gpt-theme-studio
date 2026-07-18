@@ -1,6 +1,6 @@
 ---
 name: build-codex-theme
-description: Safely design, implement, debug, performance-tune, validate, and package curated themes for the 清煜主题工坊 macOS Codex theme engine. Use in this repository for theme CSS, runtime injection, page selectors, dynamic and static backgrounds, interactive cursors, long-conversation performance mode, background or idle power behavior, theme presets and assets, official client update compatibility, or build, signing, and real-page regression checks. Do not use for unrelated macOS applications or general frontend work.
+description: Safely design, implement, debug, performance-tune, validate, and package curated themes for the 小小GPT美化工坊 macOS Codex theme engine. Use in this repository for theme CSS, runtime injection, page selectors, dynamic and static backgrounds, interactive cursors, long-conversation performance mode, background or idle power behavior, theme presets and assets, official client update compatibility, or build, signing, and real-page regression checks. Do not use for unrelated macOS applications or general frontend work.
 ---
 
 # Build Codex Theme

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 // Keep the injected runtime version aligned with the workshop bundle.
-const SKIN_VERSION = "0.7.9";
+const SKIN_VERSION = "0.7.10";
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const MAX_ART_BYTES = 16 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 128 * 1024 * 1024;

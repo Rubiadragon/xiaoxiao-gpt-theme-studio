@@ -20,7 +20,7 @@
 
 OpenAI、ChatGPT、Codex、GPT 及相关名称和标志是 OpenAI 的商标或财产。本项目仅描述其兼容对象，与 OpenAI 不存在隶属、赞助、认可或官方合作关系。
 
-公开发行版不把 GPT 品牌用于 App 名称，也不把 OpenAI 标志并入项目图标或品牌。参考：https://openai.com/brand/
+公开发行版名称按维护者要求包含“GPT”，但不主张该商标权，也不代表 OpenAI 的授权、认可或合作；项目图标不包含 OpenAI 标志。该命名存在品牌合规风险，如权利人提出合理要求将再次更名。参考：https://openai.com/brand/
 
 ## 用户导入素材
 
@@ -29,4 +29,3 @@ OpenAI、ChatGPT、Codex、GPT 及相关名称和标志是 OpenAI 的商标或�
 ## 软件许可证边界
 
 根目录 `LICENSE` 只授权本项目贡献者有权授权的软件源码和文档；它不授予任何第三方角色、商标、平台名称或素材的权利。
-

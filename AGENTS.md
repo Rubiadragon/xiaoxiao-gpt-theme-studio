@@ -2,7 +2,7 @@
 
 ## 工作范围
 
-本项目开发 `清煜主题工坊` macOS 主题工坊与其本地主题引擎。开始修改前先阅读 `PROJECT_STATUS.md`。
+本项目开发 `小小GPT美化工坊` macOS 主题工坊与其本地主题引擎。开始修改前先阅读 `PROJECT_STATUS.md`。
 涉及主题设计、注入、性能或兼容性工作时，同时阅读 `docs/主题开发避雷手册.md`。
 需要委派独立主题工作时，优先使用项目 agent `theme-crafter`，并让它调用 `$build-codex-theme`。
 

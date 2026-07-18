@@ -113,12 +113,12 @@ cp "$REPO_ROOT/Engine/assets/theme-art/elysia-origin-hero.png" "$VALIDATION_DIR/
 
 if [ "$RUN_BUILD" = "true" ]; then
   "$REPO_ROOT/build-app.sh"
-  codesign --verify --deep --strict "$REPO_ROOT/Build/清煜主题工坊.app"
-  codesign --verify --deep --strict "/Users/$(id -un)/Applications/清煜主题工坊.app"
+  codesign --verify --deep --strict "$REPO_ROOT/Build/小小GPT美化工坊.app"
+  codesign --verify --deep --strict "/Users/$(id -un)/Applications/小小GPT美化工坊.app"
   codesign --verify --deep --strict "/Applications/ChatGPT.app"
 fi
 
-echo "清煜主题工坊静态验收通过。"
+echo "小小GPT美化工坊静态验收通过。"
 if [ "$RUN_BUILD" = "true" ]; then
   echo "构建、安装与签名验收通过。"
 fi

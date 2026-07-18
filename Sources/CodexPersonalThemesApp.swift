@@ -33,7 +33,7 @@ struct QingyuThemeStudioApp: App {
     @StateObject private var model = ThemeModel()
 
     var body: some Scene {
-        WindowGroup("清煜主题工坊") {
+        WindowGroup("小小GPT美化工坊") {
             ContentView()
                 .environmentObject(model)
                 .frame(minWidth: 820, minHeight: 760)
@@ -41,7 +41,7 @@ struct QingyuThemeStudioApp: App {
         .windowStyle(.hiddenTitleBar)
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("关于 清煜主题工坊") { model.showAbout() }
+                Button("关于 小小GPT美化工坊") { model.showAbout() }
             }
         }
     }
@@ -211,7 +211,7 @@ final class ThemeModel: ObservableObject {
 
     func showAbout() {
         let alert = NSAlert()
-        alert.messageText = "清煜主题工坊"
+        alert.messageText = "小小GPT美化工坊"
         alert.informativeText = "非官方、免费且仅供非商业使用的本地主题工坊。不会修改官方客户端文件或签名。"
         alert.addButton(withTitle: "好")
         alert.runModal()
@@ -488,7 +488,7 @@ struct ContentView: View {
                 .shadow(color: .pink.opacity(0.45), radius: 18)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 9) {
-                    Text("清煜主题工坊").font(.system(size: 28, weight: .bold, design: .rounded))
+                    Text("小小GPT美化工坊").font(.system(size: 28, weight: .bold, design: .rounded))
                     Text(appVersionLabel)
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.white.opacity(0.62))

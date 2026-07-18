@@ -8,7 +8,7 @@ record_start_error() {
   local line="$2"
   ensure_state_root
   printf '%s exit=%s line=%s\n' "$(/bin/date -u '+%Y-%m-%dT%H:%M:%SZ')" "$code" "$line" >> "$START_ERROR_LOG"
-  printf '清煜主题工坊: 启动失败（位置 %s，代码 %s）。日志：%s\n' "$line" "$code" "$START_ERROR_LOG" >&2
+  printf '小小GPT美化工坊: 启动失败（位置 %s，代码 %s）。日志：%s\n' "$line" "$code" "$START_ERROR_LOG" >&2
 }
 trap 'code=$?; record_start_error "$code" "$LINENO"' ERR
 
@@ -43,7 +43,7 @@ if verified_cdp_endpoint "$PORT"; then DEBUG_READY="true"; fi
 
 if codex_is_running && [ "$DEBUG_READY" = "false" ]; then
   if [ "$PROMPT_RESTART" = "true" ] && [ "$RESTART_EXISTING" = "false" ]; then
-    /usr/bin/osascript -e 'display dialog "Codex 需要重启一次才能启用清煜主题工坊。" buttons {"取消", "重启并应用"} default button "重启并应用" with title "清煜主题工坊"' >/dev/null \
+    /usr/bin/osascript -e 'display dialog "Codex 需要重启一次才能启用小小GPT美化工坊。" buttons {"取消", "重启并应用"} default button "重启并应用" with title "小小GPT美化工坊"' >/dev/null \
       || fail "Theme launch was cancelled."
     RESTART_EXISTING="true"
   fi
@@ -112,7 +112,7 @@ if [ "$verify_code" -ne 0 ]; then
     probe_code=$?
   fi
   if [ "$probe_code" -eq 0 ] && /usr/bin/grep -q '"pass": true' /tmp/dream-skin-probe.$$.json 2>/dev/null; then
-    printf '清煜主题工坊已启用（兼容验证），端口 %s。\n' "$PORT"
+    printf '小小GPT美化工坊已启用（兼容验证），端口 %s。\n' "$PORT"
     /bin/rm -f /tmp/dream-skin-verify.$$.json /tmp/dream-skin-probe.$$.json
     exit 0
   fi
@@ -122,4 +122,4 @@ if [ "$verify_code" -ne 0 ]; then
 fi
 /bin/rm -f /tmp/dream-skin-verify.$$.json
 
-printf '清煜主题工坊已启用，端口 %s。\n' "$PORT"
+printf '小小GPT美化工坊已启用，端口 %s。\n' "$PORT"

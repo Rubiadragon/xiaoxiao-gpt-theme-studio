@@ -1,6 +1,6 @@
 # Notices
 
-清煜主题工坊是非官方、免费非商业的本地主题项目，不隶属于 OpenAI、米哈游或 HoYoverse，也不代表其认可或赞助。
+小小GPT美化工坊是非官方、免费非商业的本地主题项目，不隶属于 OpenAI、米哈游或 HoYoverse，也不代表其认可或赞助。
 
 软件源码适用仓库根目录的 PolyForm Noncommercial License 1.0.0。第三方角色、名称、商标和视觉素材不由该许可证重新授权；完整声明见根目录 `THIRD_PARTY_NOTICES.md`。
 

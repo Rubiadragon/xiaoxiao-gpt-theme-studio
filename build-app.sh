@@ -3,8 +3,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd -P)"
 BUILD="$ROOT/Build"
-APP="$BUILD/清煜主题工坊.app"
-DEST="$HOME/Applications/清煜主题工坊.app"
+APP="$BUILD/小小GPT美化工坊.app"
+DEST="$HOME/Applications/小小GPT美化工坊.app"
 ICON_SOURCE="$ROOT/Engine/assets/theme-art/qingyu-theme-studio-app-icon-v1.png"
 ICONSET="$BUILD/AppIcon.iconset"
 
@@ -23,7 +23,7 @@ case "$APP_BUILD" in ''|*[!0-9]*) echo "Invalid CFBundleVersion: $APP_BUILD" >&2
   echo "Version mismatch: Info.plist=$APP_VERSION injector.mjs=${INJECTOR_VERSION:-missing}" >&2
   exit 1
 }
-printf '正在构建 清煜主题工坊 v%s (build %s)\n' "$APP_VERSION" "$APP_BUILD"
+printf '正在构建 小小GPT美化工坊 v%s (build %s)\n' "$APP_VERSION" "$APP_BUILD"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -56,5 +56,5 @@ mkdir -p "$HOME/Applications"
 rm -rf "$DEST"
 cp -R "$APP" "$DEST"
 codesign --verify --deep --strict "$DEST"
-ln -sfn "$DEST" "$HOME/Desktop/清煜主题工坊.app"
-printf '已安装 清煜主题工坊 v%s (build %s)\n%s\n' "$APP_VERSION" "$APP_BUILD" "$DEST"
+ln -sfn "$DEST" "$HOME/Desktop/小小GPT美化工坊.app"
+printf '已安装 小小GPT美化工坊 v%s (build %s)\n%s\n' "$APP_VERSION" "$APP_BUILD" "$DEST"
