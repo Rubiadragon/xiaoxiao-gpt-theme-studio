@@ -8,6 +8,10 @@
 
 ## 实际效果
 
+### 主题工坊
+
+![小小GPT美化工坊](docs/screenshots/theme-workshop.jpeg)
+
 ### Chat 首页
 
 ![Chat 首页](docs/screenshots/chat-home.png)
