@@ -114,6 +114,7 @@ Ask for direction only when a missing product choice would materially change the
 5. Verify icon and sprite readability at their actual small display sizes.
 6. Do not rename or migrate existing IDs without an explicit compatibility plan.
 7. For assets injected into `app://`, load the versioned file as a data URL in the injector, convert it to a blob URL in the renderer, store it in runtime state, revoke the previous/current URL, and remove its CSS variable during cleanup.
+8. When sanitizing a public distribution, verify that every built-in preset still resolves to its intended bundled background. Migrate only a byte-identical legacy fallback; never replace a user-imported asset merely because it uses the old filename.
 
 ## Validate In Proportion To Risk
 

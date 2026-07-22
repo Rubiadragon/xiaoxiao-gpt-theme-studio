@@ -100,6 +100,16 @@ bash -n \
   "$REPO_ROOT/Engine/scripts/refresh-private-theme.sh" \
   "$REPO_ROOT/Engine/scripts/pause-private-theme.sh"
 plutil -lint "$REPO_ROOT/Info.plist" >/dev/null
+/usr/bin/grep -F 'private static let curatedStarterArtwork = "elysia-origin-hero.png"' \
+  "$REPO_ROOT/Sources/CodexPersonalThemesApp.swift" >/dev/null || {
+  echo "Public build must prepare the curated Elysia starter background." >&2
+  exit 1
+}
+/usr/bin/grep -F 'filesHaveSameContents(defaultImage, $0)' \
+  "$REPO_ROOT/Sources/CodexPersonalThemesApp.swift" >/dev/null || {
+  echo "Starter background migration must be limited to the byte-identical legacy fallback." >&2
+  exit 1
+}
 VALIDATION_DIR="$(mktemp -d "${TMPDIR:-/tmp}/qingyu-theme-validate.XXXXXX")"
 cleanup_validation_dir() {
   rm -rf "$VALIDATION_DIR"

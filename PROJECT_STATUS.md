@@ -1,10 +1,18 @@
 # 小小GPT美化工坊公开发行版状态
 
-更新时间：2026-07-18
+更新时间：2026-07-22
 
-当前版本：0.7.10（build 42）
+当前版本：0.7.10（build 43）
 
-## 最新同步（2026-07-18 14:54，Halifax）
+## 最新同步（2026-07-22 14:20，Halifax）
+
+- 已修复公开版“始源花海却显示通用城市背景”的默认素材错误。根因是 `prepareStarterAssets()` 首次启动仍把历史 `Engine/assets/default-background.png` 复制到公开版设置目录，而内置的 `theme-art/elysia-origin-hero.png` 只用于工坊预览和手动再次选择主题，最终 `theme.json` 因而继续读取错误图片。
+- 公开版现在首次启动直接把内置爱莉希雅主视觉准备为运行时 `default-background.png`。已有安装只有在当前文件与历史通用背景逐字节一致时才迁移；同名但内容不同的文件、用户导入的 `background.*`、视频 poster 与其他自定义素材都不会被覆盖。写入使用原子替换，内置主视觉缺失时会明确提示并安全回退。
+- 已在现有公开版设置目录完成真实升级：运行时背景与安装包 `elysia-origin-hero.png` 的 SHA-256 均为 `19176f6edcc30295217b1193b1c63fb139fcb0a9eb4f6b1c9b51afda57976db0`；`theme.json` 仍使用兼容文件名 `default-background.png`，无需迁移主题 ID 或用户设置。用户已完成公开版手动注入并确认实际背景正确。
+- App build 提升到 43，皮肤协议版本继续为 0.7.10。CSS 字节同步、JavaScript/Shell/plist、公开版迁移守卫、完整构建、安装与双方签名均通过；真实长任务注入同时确认静态背景生效、长对话性能模式进入、粘性输入框可见且无横向溢出。唯一警告仍是既有 macOS 15 同步视频取帧 API 弃用。
+- 清理了一个已失去对应客户端、每秒产生连接失败日志的公开版旧 launchd 注入器任务；该清理只卸载失效的公开任务，没有停止或改写私人版。用户随后手动注入公开版后，当前常驻注入器已按预期切换到 build 43 安装包；官方 `/Applications/ChatGPT.app` 未被修改。
+
+## 前次同步（2026-07-18 14:54，Halifax）
 
 - 用户可见 App 名已更新为“小小GPT美化工坊”，公开 GitHub 仓库已更名为 `Rubiadragon/xiaoxiao-gpt-theme-studio`；仓库继续保持公开，本地 `origin` 已同步到新地址。
 - 为保证已有安装和设置可原地延续，Bundle ID `com.rubiadragon.qingyu-theme-studio`、可执行文件 `QingyuThemeStudio`、设置目录 `QingyuThemeStudio` 与 launchd 内部标识保持稳定；旧标识不再作为界面品牌展示。

@@ -73,6 +73,7 @@ final class ThemeModel: ObservableObject {
     private var engineURL: URL {
         Bundle.main.resourceURL!.appendingPathComponent("Engine", isDirectory: true)
     }
+    private static let curatedStarterArtwork = "elysia-origin-hero.png"
     init() {
         prepareStarterAssets()
         loadSavedSettings()
@@ -220,9 +221,28 @@ final class ThemeModel: ObservableObject {
     private func prepareStarterAssets() {
         try? fm.createDirectory(at: themeURL, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let defaultImage = themeURL.appendingPathComponent("default-background.png")
-        if !fm.fileExists(atPath: defaultImage.path),
-           let bundled = Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/default-background.png") {
-            try? fm.copyItem(at: bundled, to: defaultImage)
+        let bundledLegacy = Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/default-background.png")
+        let bundledCurated = Bundle.main.resourceURL?.appendingPathComponent(
+            "Engine/assets/theme-art/\(Self.curatedStarterArtwork)"
+        )
+
+        do {
+            if let bundledCurated, fm.fileExists(atPath: bundledCurated.path) {
+                let isMissing = !fm.fileExists(atPath: defaultImage.path)
+                let isKnownLegacy = bundledLegacy.map {
+                    fm.fileExists(atPath: $0.path) && filesHaveSameContents(defaultImage, $0)
+                } ?? false
+                if isMissing || isKnownLegacy {
+                    let data = try Data(contentsOf: bundledCurated, options: .mappedIfSafe)
+                    try data.write(to: defaultImage, options: .atomic)
+                    if isKnownLegacy { status = "已把旧默认背景更新为始源花海" }
+                }
+            } else if !fm.fileExists(atPath: defaultImage.path), let bundledLegacy {
+                try fm.copyItem(at: bundledLegacy, to: defaultImage)
+                status = "内置始源花海背景缺失，已使用安全备用图"
+            }
+        } catch {
+            status = "默认主题背景无法准备：\(error.localizedDescription)"
         }
         imageURL = defaultImage
 
@@ -234,6 +254,13 @@ final class ThemeModel: ObservableObject {
         } else if fm.fileExists(atPath: localVideo.path) {
             posterURL = try? generatePoster(from: localVideo)
         }
+    }
+
+    private func filesHaveSameContents(_ leftURL: URL, _ rightURL: URL) -> Bool {
+        guard fm.fileExists(atPath: leftURL.path),
+              let left = try? Data(contentsOf: leftURL, options: .mappedIfSafe),
+              let right = try? Data(contentsOf: rightURL, options: .mappedIfSafe) else { return false }
+        return left == right
     }
 
     private func loadCustomPresets() {
