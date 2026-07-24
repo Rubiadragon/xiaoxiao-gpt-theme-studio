@@ -13,7 +13,7 @@
 - 真实长任务高度 24,627px、节点 1,182 个时自动进入长对话性能模式：视频不可见且暂停、静态任务图生效、输入框保持 `sticky` 可见、无横向溢出；返回新建页后性能模式自动退出并恢复动态首页。45 秒无操作进入 `idle`，窗口失焦进入 `background`，回到 ChatGPT 后恢复 `active`。暂停主题后 style/chrome/video/cursor/自建节点和全部 blob 变量均清空，根节点只保留官方 `electron-dark`；恢复后主题可重新识别。
 - 流萤首页视频 v2 为 1920×1080、30fps、10 秒、300 帧，完整探测只有 1 个 I 帧；公开版文件与私人版已验收候选的 SHA-256 同为 `d12b484b18a301bd386aa90a71e99a46675ab2b8107b84e320de6415f9ff3383`。首页只显示视频人物层，任务、减少动态、性能和缺失视频状态使用静态封面，避免双人物叠层抖动。
 - CSS 两份文件字节一致，JavaScript、Shell 与 plist 通过；完整构建、安装、公开版签名和官方 App 严格签名验证通过。安装版为 `~/Applications/小小GPT美化工坊.app` 0.8.2（build 45），唯一构建警告仍是既有 macOS 15 同步视频取帧 API 弃用；未修改 `/Applications/ChatGPT.app`。
-- 公开版开发分支为 `codex/public-firefly-0.8.2`。合入前远程备份分支 `codex/backup/pre-firefly-public-20260724` 与固定标签 `rollback/pre-firefly-public-20260724` 均锚定公开版 main 提交 `896c2230f6566e7dd4d56588abdbb972171f26c3`。本轮只创建 Draft PR 等待确认，不直接合并 main。
+- 公开版开发分支为 `codex/public-firefly-0.8.2`，Draft PR 为 [#1](https://github.com/Rubiadragon/xiaoxiao-gpt-theme-studio/pull/1)。合入前远程备份分支 `codex/backup/pre-firefly-public-20260724` 与固定标签 `rollback/pre-firefly-public-20260724` 均锚定公开版 main 提交 `896c2230f6566e7dd4d56588abdbb972171f26c3`。本轮停在 Draft PR 等待确认，不直接合并 main。
 - 当前非阻塞兼容项：官方 Pets `/avatar-overlay` 在当前客户端更新后仍能识别原生 mascot、加载单一 dock 和 10 个动作，但官方命中区域/悬停/丢失 pointerup 恢复的若干验证不通过。公开版不分发自定义 Pets 精灵，本轮没有改 Pets 桥；主页面注入、双主题和性能验证均通过。该项保留为后续独立官方 Pets 兼容任务，不与 0.8.2 主题发行混改。
 
 ## 前次同步（2026-07-22 14:20，Halifax）
