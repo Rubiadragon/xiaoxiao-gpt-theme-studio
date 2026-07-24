@@ -13,6 +13,18 @@ struct ThemePreset: Identifiable, Codable, Hashable {
     let name: String
     let subtitle: String
     let artwork: String?
+    let video: String?
+    let brandSubtitle: String?
+    let tagline: String?
+    let statusText: String?
+    let quote: String?
+    let ribbonText: String?
+    let sidebarTitle: String?
+    let sidebarSubtitle: String?
+    let polaroidCaption: String?
+    let chatHeading: String?
+    let workHeading: String?
+    let codexHeading: String?
     let background: String
     let panel: String
     let panelAlt: String
@@ -77,6 +89,7 @@ final class ThemeModel: ObservableObject {
     init() {
         prepareStarterAssets()
         loadSavedSettings()
+        prepareSelectedPresetDeployment()
         refreshRunningThemeEngineIfNeeded()
     }
 
@@ -85,7 +98,68 @@ final class ThemeModel: ObservableObject {
     }
 
     static let builtInPresets: [ThemePreset] = [
-        ThemePreset(id: "elysia-origin", name: "始源花海", subtitle: "爱莉希雅 · 晨光水晶花庭", artwork: "elysia-origin-hero.png", background: "#f6f7ff", panel: "#fffaff", panelAlt: "#eefbff", accent: "#f36eae", accentAlt: "#ffc4df", secondary: "#75d5e8", highlight: "#9b78dc", text: "#24334a", muted: "#76839a", line: "rgba(117, 213, 232, .32)", opacity: 0.88, brightness: 0.98, saturation: 0.94)
+        ThemePreset(
+            id: "elysia-origin",
+            name: "始源花海",
+            subtitle: "爱莉希雅 · 晨光水晶花庭",
+            artwork: "elysia-origin-hero.png",
+            video: nil,
+            brandSubtitle: "ELYSIA CURATED CODEX",
+            tagline: "愿每一次创造，都如飞花般绚丽。",
+            statusText: "PERSONAL THEME",
+            quote: "MAKE SOMETHING WONDERFUL",
+            ribbonText: "ELYSIA",
+            sidebarTitle: "Elysia Codex",
+            sidebarSubtitle: "始源花海 · Curated Theme",
+            polaroidCaption: "Because of you ♡",
+            chatHeading: "嗨♪ 欢迎回来，今天想和我聊些什么呢？",
+            workHeading: "嗨♪ 今天想和我一起完成什么呢？",
+            codexHeading: "今天想让代码绽放出怎样的奇迹呢？",
+            background: "#f6f7ff",
+            panel: "#fffaff",
+            panelAlt: "#eefbff",
+            accent: "#f36eae",
+            accentAlt: "#ffc4df",
+            secondary: "#75d5e8",
+            highlight: "#9b78dc",
+            text: "#24334a",
+            muted: "#76839a",
+            line: "rgba(117, 213, 232, .32)",
+            opacity: 0.88,
+            brightness: 0.98,
+            saturation: 0.94
+        ),
+        ThemePreset(
+            id: "firefly-maid-garden",
+            name: "萤火花庭",
+            subtitle: "流萤 · 月白女仆花庭",
+            artwork: "firefly-maid-garden-hero-v1.png",
+            video: "firefly-maid-garden-home-v2.mp4",
+            brandSubtitle: "FIREFLY CURATED THEME",
+            tagline: "愿微光陪你，把每一个想法温柔地完成。",
+            statusText: "FIREFLY THEME",
+            quote: "MAY WE MEET AMONG THE STARS",
+            ribbonText: "FIREFLY",
+            sidebarTitle: "Firefly Codex",
+            sidebarSubtitle: "萤火花庭 · Maid Edition",
+            polaroidCaption: "For this moment, and the next ✦",
+            chatHeading: "想聊些什么？我会陪你，把每句话都好好接住。",
+            workHeading: "今天也一起努力吧。你想先完成哪一件事？",
+            codexHeading: "把想法告诉我吧。我会陪你，一步一步把它变成现实。",
+            background: "#eef8f7",
+            panel: "#fbfffe",
+            panelAlt: "#e7f5f2",
+            accent: "#5abbb5",
+            accentAlt: "#9edfd2",
+            secondary: "#79b9d6",
+            highlight: "#d7a85a",
+            text: "#263d45",
+            muted: "#6d8589",
+            line: "rgba(90, 187, 181, .34)",
+            opacity: 0.86,
+            brightness: 0.98,
+            saturation: 0.90
+        )
     ]
 
     func chooseVideo() {
@@ -122,21 +196,35 @@ final class ThemeModel: ObservableObject {
         brightness = preset.brightness
         saturation = preset.saturation
         if let artwork = preset.artwork {
-            let bundled = Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/theme-art/\(artwork)")
-            let custom = presetURL.appendingPathComponent(artwork)
-            if let source = [bundled, custom].compactMap({ $0 }).first(where: { fm.fileExists(atPath: $0.path) }) {
+            if let source = bundledOrCustomAsset(named: artwork) {
                 let destination = themeURL.appendingPathComponent(artwork)
                 do {
                     if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
                     try fm.copyItem(at: source, to: destination)
                     imageURL = destination
-                    deploymentMode = .staticImage
+                    posterURL = destination
                     taskBackground = true
                 } catch {
                     status = "主题图片无法准备：\(error.localizedDescription)"
                     return
                 }
             }
+        }
+        if let video = preset.video, let source = bundledOrCustomAsset(named: video) {
+            let destination = themeURL.appendingPathComponent(video)
+            do {
+                if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
+                try fm.copyItem(at: source, to: destination)
+                videoURL = destination
+                deploymentMode = .dynamic
+                taskBackground = true
+            } catch {
+                status = "主题动态封面无法准备：\(error.localizedDescription)"
+                return
+            }
+        } else {
+            videoURL = nil
+            deploymentMode = .staticImage
         }
         status = "已选择“\(preset.name)”，点击“应用主题”部署"
     }
@@ -289,8 +377,70 @@ final class ThemeModel: ObservableObject {
         if deploymentMode == .dynamic { taskBackground = true }
         if let artwork = selectedPreset.artwork {
             let savedArtwork = themeURL.appendingPathComponent(artwork)
-            if fm.fileExists(atPath: savedArtwork.path) { imageURL = savedArtwork }
+            if fm.fileExists(atPath: savedArtwork.path) {
+                imageURL = savedArtwork
+                posterURL = savedArtwork
+            }
         }
+        if let video = selectedPreset.video {
+            let savedVideo = themeURL.appendingPathComponent(video)
+            if fm.fileExists(atPath: savedVideo.path) { videoURL = savedVideo }
+        }
+    }
+
+    /// Curated presets own their complete deployment identity. Reconcile stale
+    /// saved mode/video state on launch so a former dynamic preset cannot leak
+    /// its wallpaper into a preset that is intentionally static.
+    private func prepareSelectedPresetDeployment() {
+        let preset = selectedPreset
+        if let artwork = preset.artwork,
+           let source = bundledOrCustomAsset(named: artwork) {
+            let destination = themeURL.appendingPathComponent(artwork)
+            do {
+                if source.standardizedFileURL != destination.standardizedFileURL,
+                   (!fm.fileExists(atPath: destination.path) ||
+                    !fm.contentsEqual(atPath: source.path, andPath: destination.path)) {
+                    if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
+                    try fm.copyItem(at: source, to: destination)
+                }
+                imageURL = destination
+                posterURL = destination
+            } catch {
+                status = "主题图片无法准备：\(error.localizedDescription)"
+            }
+        }
+
+        guard let video = preset.video,
+              let source = bundledOrCustomAsset(named: video) else {
+            videoURL = nil
+            deploymentMode = .staticImage
+            taskBackground = true
+            return
+        }
+
+        let destination = themeURL.appendingPathComponent(video)
+        do {
+            if source.standardizedFileURL != destination.standardizedFileURL,
+               (!fm.fileExists(atPath: destination.path) ||
+                !fm.contentsEqual(atPath: source.path, andPath: destination.path)) {
+                if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
+                try fm.copyItem(at: source, to: destination)
+            }
+            videoURL = destination
+            deploymentMode = .dynamic
+            taskBackground = true
+        } catch {
+            status = "主题动态封面无法准备：\(error.localizedDescription)"
+        }
+    }
+
+    private func bundledOrCustomAsset(named filename: String) -> URL? {
+        let candidates = [
+            Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/theme-art/\(filename)"),
+            Bundle.main.resourceURL?.appendingPathComponent("StarterAssets/\(filename)"),
+            presetURL.appendingPathComponent(filename)
+        ].compactMap { $0 }
+        return candidates.first(where: { fm.fileExists(atPath: $0.path) })
     }
 
     private func importAsset(_ source: URL, named filename: String, completion: (URL) -> Void) {
@@ -331,12 +481,19 @@ final class ThemeModel: ObservableObject {
             "schemaVersion": 1,
             "id": preset.id,
             "name": preset.name,
-            "brandSubtitle": "PERSONAL CODEX THEME",
-            "tagline": "愿每一次创造，都如飞花般绚丽。",
+            "brandSubtitle": preset.brandSubtitle ?? "CURATED CODEX THEME",
+            "tagline": preset.tagline ?? "愿每一次创造，都如飞花般绚丽。",
             "projectPrefix": "选择项目 · ",
             "projectLabel": "选择项目",
-            "statusText": "PERSONAL THEME",
-            "quote": "MAKE SOMETHING WONDERFUL",
+            "statusText": preset.statusText ?? "CURATED THEME",
+            "quote": preset.quote ?? "MAKE SOMETHING WONDERFUL",
+            "ribbonText": preset.ribbonText ?? preset.name.uppercased(),
+            "sidebarTitle": preset.sidebarTitle ?? "\(preset.name) Codex",
+            "sidebarSubtitle": preset.sidebarSubtitle ?? "Curated Theme",
+            "polaroidCaption": preset.polaroidCaption ?? "MAKE SOMETHING WONDERFUL",
+            "chatHeading": preset.chatHeading ?? "",
+            "workHeading": preset.workHeading ?? "今天想一起完成什么呢？",
+            "codexHeading": preset.codexHeading ?? "今天想让代码实现怎样的想法？",
             "image": image,
             "colors": [
                 "background": preset.background, "panel": preset.panel, "panelAlt": preset.panelAlt,
@@ -430,8 +587,11 @@ struct ContentView: View {
     }
 
     private var curatedPreview: some View {
-        ZStack(alignment: .leading) {
-            if let path = Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/theme-art/elysia-origin-hero.png").path,
+        let preset = model.selectedPreset
+        let presetIndex = (model.presets.firstIndex(where: { $0.id == preset.id }) ?? 0) + 1
+        return ZStack(alignment: .leading) {
+            if let artworkName = preset.artwork,
+               let path = Bundle.main.resourceURL?.appendingPathComponent("Engine/assets/theme-art/\(artworkName)").path,
                let artwork = NSImage(contentsOfFile: path) {
                 Image(nsImage: artwork)
                     .resizable()
@@ -439,18 +599,26 @@ struct ContentView: View {
             }
             LinearGradient(colors: [.white.opacity(0.94), .white.opacity(0.48), .clear], startPoint: .leading, endPoint: .trailing)
             VStack(alignment: .leading, spacing: 9) {
-                Text("CURATED THEME 01").font(.caption2.weight(.bold)).tracking(2.1).foregroundStyle(Color(red: 0.32, green: 0.69, blue: 0.80))
-                Text("始源花海").font(.system(size: 34, weight: .bold, design: .serif)).foregroundStyle(Color(red: 0.18, green: 0.25, blue: 0.35))
-                Text("爱莉希雅 · 晨光水晶花庭").font(.headline).foregroundStyle(Color(red: 0.74, green: 0.34, blue: 0.56))
+                Text(String(format: "CURATED THEME %02d", presetIndex))
+                    .font(.caption2.weight(.bold))
+                    .tracking(2.1)
+                    .foregroundStyle(Color(hex: preset.secondary))
+                Text(preset.name)
+                    .font(.system(size: 34, weight: .bold, design: .serif))
+                    .foregroundStyle(Color(hex: preset.text))
+                Text(preset.subtitle)
+                    .font(.headline)
+                    .foregroundStyle(Color(hex: preset.accent))
                 Text("完整设计、完整适配、通过验收后才会出现在这里。")
-                    .font(.callout).foregroundStyle(Color(red: 0.35, green: 0.42, blue: 0.51))
+                    .font(.callout)
+                    .foregroundStyle(Color(hex: preset.muted))
             }.padding(.leading, 34)
         }
         .frame(height: 238)
         .clipShape(RoundedRectangle(cornerRadius: 24))
-        .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color(red: 0.45, green: 0.82, blue: 0.90).opacity(0.55)))
-        .shadow(color: Color(red: 0.35, green: 0.63, blue: 0.76).opacity(0.18), radius: 24, y: 10)
-        .onTapGesture { model.selectPreset(model.presets[0]) }
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(Color(hex: preset.secondary).opacity(0.55)))
+        .shadow(color: Color(hex: preset.accent).opacity(0.18), radius: 24, y: 10)
+        .onTapGesture { model.selectPreset(preset) }
     }
 
     private var deploymentBar: some View {

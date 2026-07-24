@@ -26,7 +26,7 @@ START_ERROR_LOG="$STATE_ROOT/start-error.log"
 CODEX_APP_JOB_LABEL="com.rubiadragon.qingyu-theme-studio.app"
 INJECTOR_JOB_LABEL="com.rubiadragon.qingyu-theme-studio.injector"
 EXPECTED_CODEX_TEAM_ID="${CODEX_EXPECTED_TEAM_ID:-2DC432GLL2}"
-SKIN_VERSION="0.7.10"
+SKIN_VERSION="0.8.2"
 
 fail() {
   local message="$*"
@@ -351,7 +351,7 @@ stop_recorded_injector() {
   saved_start="$(state_field injectorStartedAt 2>/dev/null || true)"
   saved_node="$(state_field nodePath 2>/dev/null || true)"
   saved_injector="$(state_field injectorPath 2>/dev/null || true)"
-  # Soft identity check (macOS path case: /Users/Fei vs /Users/fei)
+  # Soft identity check for case-only path variants on macOS.
   local node_ok="true" inj_ok="true"
   if [ -n "$saved_node" ] && [ -n "${NODE:-}" ]; then
     [ "$(printf '%s' "$saved_node" | /usr/bin/tr '[:upper:]' '[:lower:]')" = "$(printf '%s' "$NODE" | /usr/bin/tr '[:upper:]' '[:lower:]')" ] || node_ok="false"
@@ -488,8 +488,10 @@ hot_reapply_theme() {
   /bin/sleep 0.25
   /bin/kill -0 "$inj_pid" 2>/dev/null || return 1
 
-  # One-shot reloads theme files from disk (watch may still be starting).
-  if ! "$NODE" "$INJECTOR" --once --port "$port" --theme-dir "$THEME_DIR" --timeout-ms "$timeout_ms" >/dev/null 2>&1; then
+  # Apply only the durable main page synchronously. The watch daemon owns the
+  # optional Pets/composition surfaces and can refresh them without making a
+  # normal curated-theme switch wait on their full interaction matrix.
+  if ! "$NODE" "$INJECTOR" --apply-main --port "$port" --theme-dir "$THEME_DIR" --timeout-ms "$timeout_ms" >/dev/null 2>&1; then
     # Soft: keep watch running even if once flaked
     :
   fi

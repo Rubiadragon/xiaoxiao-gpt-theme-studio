@@ -13,9 +13,13 @@
   const APPEARANCE_KEY = "__CODEX_DREAM_SKIN_ORIGINAL_APPEARANCE__";
   const VERSION = __DREAM_SKIN_VERSION_JSON__;
   const THEME = themeConfig && typeof themeConfig === "object" ? themeConfig : {};
+  const CURATED_LIGHT_THEME_IDS = new Set(["elysia-origin", "firefly-maid-garden"]);
+  const IS_CURATED_LIGHT_THEME = CURATED_LIGHT_THEME_IDS.has(THEME.id);
   const THEME_VARIABLES = [
     "--ds-bg", "--ds-panel", "--ds-panel-2", "--ds-green", "--ds-lime",
     "--ds-cyan", "--ds-purple", "--ds-text", "--ds-muted", "--ds-line",
+    "--elysia-ink", "--elysia-muted", "--elysia-pink", "--elysia-cyan",
+    "--elysia-violet", "--elysia-line",
     "--dream-skin-name", "--dream-skin-tagline", "--dream-skin-project-prefix",
     "--dream-skin-project-label",
   ];
@@ -28,6 +32,10 @@
   window[DISABLED_KEY] = false;
 
   const previous = window[STATE_KEY];
+  let lastKnownProductMode = previous?.lastKnownProductMode === "codex" ||
+    previous?.lastKnownProductMode === "chatgpt"
+    ? previous.lastKnownProductMode
+    : "";
   if (previous?.observer) previous.observer.disconnect();
   if (previous?.timer) clearInterval(previous.timer);
   if (previous?.scheduler?.timeout) clearTimeout(previous.scheduler.timeout);
@@ -656,24 +664,26 @@
     removeAttribute(node, "data-dream-copy-role");
   };
 
+  const diffInk = THEME.id === "firefly-maid-garden" ? "#31545a" : "#5a3b65";
+  const diffAccent = THEME.id === "firefly-maid-garden" ? "#3f938e" : "#b13f7b";
   const DIFF_CONTRAST_CSS = `
     :host {
-      color: #5a3b65 !important;
-      --diffs-dark: #5a3b65 !important;
-      --diffs-light: #5a3b65 !important;
-      --diffs-fg: #5a3b65 !important;
-      --color-token-editor-foreground: #5a3b65 !important;
-      --vscode-editor-foreground: #5a3b65 !important;
+      color: ${diffInk} !important;
+      --diffs-dark: ${diffInk} !important;
+      --diffs-light: ${diffInk} !important;
+      --diffs-fg: ${diffInk} !important;
+      --color-token-editor-foreground: ${diffInk} !important;
+      --vscode-editor-foreground: ${diffInk} !important;
     }
     :where(pre, code) {
-      color: #5a3b65 !important;
+      color: ${diffInk} !important;
       text-shadow: none !important;
     }
     :is(
       [style*="color:#FCFCFC" i],
       [style*="color: #FCFCFC" i]
     ) {
-      color: #b13f7b !important;
+      color: ${diffAccent} !important;
       text-shadow: none !important;
     }
   `;
@@ -686,7 +696,7 @@
   };
 
   const ensureDiffShadowStyles = () => {
-    if (THEME.id !== "elysia-origin") {
+    if (!IS_CURATED_LIGHT_THEME) {
       removeDiffShadowStyles();
       return;
     }
@@ -734,13 +744,24 @@
   };
 
   const detectProductMode = () => {
-    const switcher = document.querySelector(
-      'aside.app-shell-left-panel button[aria-label^="切换模式"], ' +
-      'aside.app-shell-left-panel button[aria-label^="Switch mode"]'
-    );
-    const label = switcher?.getAttribute("aria-label") || "";
-    if (/(?:当前模式[:：]\s*|current mode:\s*)Codex\b/i.test(label)) return "codex";
-    if (/(?:当前模式[:：]\s*|current mode:\s*)ChatGPT\b/i.test(label)) return "chatgpt";
+    const switchers = [...document.querySelectorAll(
+      'button[aria-label^="切换模式"], button[aria-label^="Switch mode"]'
+    )];
+    for (const switcher of switchers) {
+      const label = switcher.getAttribute("aria-label") || "";
+      if (/(?:当前模式[:：]\s*|current mode:\s*)Codex\b/i.test(label)) {
+        lastKnownProductMode = "codex";
+        return lastKnownProductMode;
+      }
+      if (/(?:当前模式[:：]\s*|current mode:\s*)ChatGPT\b/i.test(label)) {
+        lastKnownProductMode = "chatgpt";
+        return lastKnownProductMode;
+      }
+    }
+    // Collapsing the official left sidebar can temporarily unmount the product
+    // switcher. Preserve the last mode that was explicitly read from that
+    // switcher; product switching itself is unavailable while it is unmounted.
+    if (lastKnownProductMode) return lastKnownProductMode;
     return "unknown";
   };
 
@@ -770,7 +791,7 @@
 
   const ensureWorkBackCard = (home, suggestions, workView) => {
     const childViews = new Set(["create", "research", "automation"]);
-    const shouldShow = Boolean(home && suggestions && childViews.has(workView) && THEME.id === "elysia-origin");
+    const shouldShow = Boolean(home && suggestions && childViews.has(workView) && IS_CURATED_LIGHT_THEME);
     const list = suggestions?.querySelector(":scope > div > div") || null;
     for (const wrapper of document.querySelectorAll('[data-dream-work-back-wrapper="true"]')) {
       if (!shouldShow || wrapper.parentElement !== list) wrapper.remove();
@@ -796,7 +817,7 @@
   };
 
   const dismissChatProjectConflict = (home, homeMode) => {
-    if (!home || homeMode !== "chat" || THEME.id !== "elysia-origin") return false;
+    if (!home || homeMode !== "chat" || !IS_CURATED_LIGHT_THEME) return false;
     const menu = [...home.querySelectorAll(
       '[data-composer-overlay-floating-ui="true"] .composer-home-top-menu'
     )].find((candidate) => [...candidate.querySelectorAll("div")].some((node) =>
@@ -916,17 +937,19 @@
 
     let variables;
     if (shell === "light") {
-      // Structural tokens stay light so banners stay readable; accents follow theme.
+      // Each curated theme owns the full light palette. Keeping these generic
+      // tokens theme-specific prevents old pink/purple or teal/gold surfaces
+      // from leaking across a hot switch.
       variables = {
-        "--ds-bg": "#f6f2f3",
-        "--ds-panel": "#ffffff",
-        "--ds-panel-2": "#fff7f8",
+        "--ds-bg": colors.background || "#f6f7ff",
+        "--ds-panel": colors.panel || "#fffaff",
+        "--ds-panel-2": colors.panelAlt || "#eefbff",
         "--ds-green": accent,
         "--ds-lime": accentAlt,
         "--ds-cyan": secondary,
         "--ds-purple": highlight,
-        "--ds-text": "#1f1a1b",
-        "--ds-muted": "#6b5f62",
+        "--ds-text": colors.text || "#24334a",
+        "--ds-muted": colors.muted || "#76839a",
         "--ds-line": colors.line || "rgba(196, 120, 128, .22)",
       };
     } else {
@@ -943,6 +966,16 @@
         "--ds-line": colors.line || "rgba(124, 255, 70, .28)",
       };
     }
+    Object.assign(variables, {
+      // Legacy variable names remain for compatibility with the established
+      // component rules, but their values now come from the selected theme.
+      "--elysia-ink": colors.text || variables["--ds-text"],
+      "--elysia-muted": colors.muted || variables["--ds-muted"],
+      "--elysia-pink": accent,
+      "--elysia-cyan": secondary,
+      "--elysia-violet": highlight,
+      "--elysia-line": colors.line || variables["--ds-line"],
+    });
 
     for (const [name, value] of Object.entries(variables)) {
       if (typeof value === "string" && value) setStyle(root, name, value);
@@ -1289,8 +1322,8 @@
     if (window[DISABLED_KEY]) return;
     const root = document.documentElement;
     if (!root) return;
-    const shell = THEME.id === "elysia-origin" ? "light" : detectShellMode();
-    if (THEME.id === "elysia-origin") {
+    const shell = IS_CURATED_LIGHT_THEME ? "light" : detectShellMode();
+    if (IS_CURATED_LIGHT_THEME) {
       setClass(root, "electron-dark", false);
       setClass(root, "electron-light", true);
       setClass(document.body, "electron-dark", false);
@@ -1340,8 +1373,9 @@
     const activeComposerMode = document.querySelector(
       '[role="group"][aria-label="Composer mode"] button[aria-pressed="true"]'
     )?.textContent?.trim().toLowerCase();
-    const homeMode = !home ? "" : productMode === "codex" ? "codex" :
-      ((nativeSuggestions || activeComposerMode === "work") ? "work" : "chat");
+    const homeMode = !home || productMode === "unknown" ? "" :
+      productMode === "codex" ? "codex" :
+        ((nativeSuggestions || activeComposerMode === "work") ? "work" : "chat");
     const workView = homeMode === "work" ? detectWorkView(nativeSuggestions) : "";
     setAttribute(root, "data-dream-product-mode", productMode);
     for (const candidate of document.querySelectorAll('[role="main"].dream-skin-home')) {
@@ -1352,7 +1386,7 @@
         removeAttribute(candidate, "data-dream-work-view");
       }
     }
-    setClass(home, "dream-skin-home", true);
+    setClass(home, "dream-skin-home", Boolean(homeMode));
     if (home) {
       setAttribute(home, "data-dream-home-mode", homeMode);
       setAttribute(home, "data-dream-product-mode", productMode);
@@ -1369,19 +1403,40 @@
       removeAttribute(root, "data-dream-work-view");
     }
 
-    const titleHost = home?.querySelector('[data-feature="game-source"]') || null;
-    const title = titleHost?.querySelector('.group\\/title') || titleHost?.firstElementChild || titleHost;
-    const titleRole = homeMode === "work" ? "work-heading" : homeMode === "codex" ? "codex-heading" : "";
-    const titleCopy = homeMode === "work" ? "嗨♪ 今天想和我一起完成什么呢？" :
-      homeMode === "codex" ? "今天想让代码绽放出怎样的奇迹呢？" : "";
+    const titleHost = home?.querySelector('[data-feature="game-source"]') ||
+      [...(home?.querySelectorAll('h1.heading-xl, h1[class*="heading-xl"]') || [])]
+        .find((node) => {
+          const box = node.getBoundingClientRect();
+          const style = getComputedStyle(node);
+          return box.width > 0 && box.height > 0 &&
+            style.display !== "none" && style.visibility !== "hidden";
+        }) ||
+      null;
+    const title = titleHost?.matches?.('h1')
+      ? titleHost
+      : titleHost?.querySelector('.group\\/title') || titleHost?.firstElementChild || titleHost;
+    const titleRole = homeMode === "chat" && THEME.chatHeading
+      ? "chat-heading"
+      : homeMode === "work"
+        ? "work-heading"
+        : homeMode === "codex"
+          ? "codex-heading"
+          : "";
+    const titleCopy = homeMode === "chat"
+      ? (THEME.chatHeading || "")
+      : homeMode === "work"
+      ? (THEME.workHeading || "今天想一起完成什么呢？")
+      : homeMode === "codex"
+        ? (THEME.codexHeading || "今天想让代码实现怎样的想法？")
+        : "";
     for (const overridden of document.querySelectorAll(
-      '[data-dream-copy-role="work-heading"], [data-dream-copy-role="codex-heading"]'
+      '[data-dream-copy-role="chat-heading"], [data-dream-copy-role="work-heading"], [data-dream-copy-role="codex-heading"]'
     )) {
       if (overridden !== title || overridden.getAttribute("data-dream-copy-role") !== titleRole) {
         restoreTextOverride(overridden);
       }
     }
-    if (title && titleRole && THEME.id === "elysia-origin") {
+    if (title && titleRole && IS_CURATED_LIGHT_THEME) {
       if (!title.hasAttribute("data-dream-original-text")) {
         setAttribute(title, "data-dream-original-text", title.textContent || "What should we work on?");
       }
@@ -1412,12 +1467,16 @@
         videoElement.setAttribute("aria-hidden", "true");
         videoElement.setAttribute("tabindex", "-1");
       }
-      if (videoElement.parentElement !== document.body) document.body.appendChild(videoElement);
-      const videoBox = (hero || shellMain).getBoundingClientRect();
-      setStyle(videoElement, "left", `${Math.round(videoBox.left)}px`);
-      setStyle(videoElement, "top", `${Math.round(videoBox.top)}px`);
-      setStyle(videoElement, "width", `${Math.round(videoBox.width)}px`);
-      setStyle(videoElement, "height", `${Math.round(videoBox.height)}px`);
+      /*
+       * Keep the video inside the themed main stacking context. A fixed video
+       * attached to body may be promoted above native Electron controls even
+       * when its CSS z-index is lower, which visually washes out the homepage.
+       */
+      if (videoElement.parentElement !== shellMain) shellMain.prepend(videoElement);
+      setStyle(videoElement, "left", "0px");
+      setStyle(videoElement, "top", "0px");
+      setStyle(videoElement, "width", "100%");
+      setStyle(videoElement, "height", "100%");
       setClass(videoElement, "dream-skin-video-home", Boolean(hero));
       const videoMayPlay = hero && !backgroundModeActive && !idleModeActive;
       if (videoMayPlay && videoElement.paused) videoElement.play().catch(() => {});
@@ -1437,16 +1496,30 @@
         </div>
         <div class="dream-skin-status"><i></i><span></span></div>
         <div class="dream-skin-quote"></div>
-        <div class="elysia-sidebar-brand"><b>Elysia Codex</b><small>始源花海 · Personal Theme</small></div>
-        <div class="elysia-ribbon">ELYSIA <i>✦</i></div>
+        <div class="elysia-sidebar-brand"><b></b><small></small></div>
+        <div class="elysia-ribbon"><span></span> <i>✦</i></div>
         <div class="elysia-card-layer"></div>
-        <div class="elysia-polaroid"><span></span><small>Because of you ♡</small></div>
+        <div class="elysia-polaroid"><span></span><small></small></div>
         <div class="dream-skin-particles"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="dream-skin-orbit"></div>`;
       document.body.appendChild(chrome);
     }
+    const ribbon = chrome.querySelector(".elysia-ribbon");
+    let ribbonLabel = ribbon?.querySelector("span") || null;
+    if (ribbon && !ribbonLabel) {
+      const ribbonIcon = ribbon.querySelector("i");
+      ribbon.replaceChildren();
+      ribbonLabel = document.createElement("span");
+      ribbon.appendChild(ribbonLabel);
+      ribbon.append(" ");
+      if (ribbonIcon) ribbon.appendChild(ribbonIcon);
+    }
     setText(chrome.querySelector(".dream-skin-brand b"), THEME.name || "Codex Dream Skin");
     setText(chrome.querySelector(".dream-skin-brand small"), THEME.brandSubtitle || "CODEX DREAM SKIN");
+    setText(chrome.querySelector(".elysia-sidebar-brand b"), THEME.sidebarTitle || THEME.name || "Codex Dream Skin");
+    setText(chrome.querySelector(".elysia-sidebar-brand small"), THEME.sidebarSubtitle || THEME.brandSubtitle || "Personal Theme");
+    setText(ribbonLabel, THEME.ribbonText || THEME.name || "THEME");
+    setText(chrome.querySelector(".elysia-polaroid small"), THEME.polaroidCaption || THEME.quote || "MAKE SOMETHING WONDERFUL");
     setText(chrome.querySelector(".dream-skin-status span"), backgroundModeActive
       ? "后台休眠"
       : idleModeActive
@@ -1461,8 +1534,11 @@
     setStyle(chrome, "width", `${Math.round(shellBox.width)}px`);
     setStyle(chrome, "height", `${Math.round(shellBox.height)}px`);
     setClass(chrome, "dream-skin-home-shell", Boolean(home));
-    setClass(chrome, "elysia-origin-theme", THEME.id === "elysia-origin");
-    setClass(chrome, "elysia-origin-home", Boolean(home) && THEME.id === "elysia-origin");
+    setClass(chrome, "elysia-origin-theme", IS_CURATED_LIGHT_THEME);
+    setClass(chrome, "elysia-origin-home", Boolean(home) && IS_CURATED_LIGHT_THEME);
+    setClass(chrome, "firefly-maid-theme", THEME.id === "firefly-maid-garden");
+    setClass(chrome, "firefly-maid-home", Boolean(home) && THEME.id === "firefly-maid-garden");
+    setAttribute(chrome, "data-dream-theme", THEME.id || "custom");
     setClass(chrome, "dream-skin-performance-active", performanceModeActive);
     setAttribute(chrome, "data-dream-shell", shell);
 
@@ -1510,7 +1586,7 @@
     petOverlayActionBridge?.destroy?.();
     for (const name of THEME_VARIABLES) document.documentElement?.style.removeProperty(name);
     document.querySelectorAll(
-      '[data-dream-copy-role="work-heading"], [data-dream-copy-role="codex-heading"]'
+      '[data-dream-copy-role="chat-heading"], [data-dream-copy-role="work-heading"], [data-dream-copy-role="codex-heading"]'
     ).forEach(restoreTextOverride);
     document.querySelectorAll(".dream-skin-home").forEach((node) => {
       node.classList.remove("dream-skin-home");
@@ -1748,8 +1824,12 @@
     get performanceMetrics() { return performanceMetrics; },
     get powerMetrics() { return powerController.metrics; },
     get chatProjectConflictDismissals() { return chatProjectConflictDismissals; },
+    get lastKnownProductMode() { return lastKnownProductMode; },
     version: VERSION,
     themeId: THEME.id || "custom",
+    chatHeading: THEME.chatHeading || "",
+    workHeading: THEME.workHeading || "嗨♪ 今天想和我一起完成什么呢？",
+    codexHeading: THEME.codexHeading || "今天想让代码实现怎样的想法？",
     detectShellMode,
   };
   ensure();
