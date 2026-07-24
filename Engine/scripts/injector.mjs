@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 // Keep the injected runtime version aligned with the workshop bundle.
-const SKIN_VERSION = "0.7.10";
+const SKIN_VERSION = "0.8.2";
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const MAX_ART_BYTES = 16 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 128 * 1024 * 1024;
@@ -121,6 +121,7 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === "--port") options.port = Number(argv[++i]);
     else if (arg === "--once") options.mode = "once";
+    else if (arg === "--apply-main") options.mode = "apply";
     else if (arg === "--watch") options.mode = "watch";
     else if (arg === "--verify") options.mode = "verify";
     else if (arg === "--probe-installed") options.mode = "probe";
@@ -388,6 +389,13 @@ async function loadTheme(themeDir) {
     projectLabel: text(raw.projectLabel, "◉  选择项目", 80),
     statusText: text(raw.statusText, "DREAM SKIN ONLINE", 80),
     quote: text(raw.quote, "MAKE SOMETHING WONDERFUL", 80),
+    ribbonText: text(raw.ribbonText, raw.name || "THEME", 40),
+    sidebarTitle: text(raw.sidebarTitle, raw.name || "Codex Dream Skin", 80),
+    sidebarSubtitle: text(raw.sidebarSubtitle, "Personal Theme", 100),
+    polaroidCaption: text(raw.polaroidCaption, "MAKE SOMETHING WONDERFUL", 100),
+    chatHeading: text(raw.chatHeading, "", 120),
+    workHeading: text(raw.workHeading, "今天想一起完成什么呢？", 120),
+    codexHeading: text(raw.codexHeading, "今天想让代码实现怎样的想法？", 120),
     image: raw.image,
     video: typeof raw.video === "string" && raw.video.trim() ? raw.video.trim() : null,
     effects: {
@@ -445,6 +453,30 @@ async function loadPayload(themeDir) {
   ]);
   validatePetOverlayBridgeSource(bridgeTemplate);
   const { imagePath, videoPath, theme } = loaded;
+  const artPack = theme.id === "firefly-maid-garden"
+    ? {
+        chibi: "firefly-maid-work-root-v1.png",
+        cursor: null,
+        shell: "firefly-maid-shell-v2.png",
+        workRoot: "firefly-maid-work-root-v1.png",
+        workCreate: "firefly-maid-work-create-v1.png",
+        workResearch: "firefly-maid-work-research-v1.png",
+        workAutomation: "firefly-maid-work-automation-v1.png",
+        codexCapabilities: "firefly-maid-codex-v1.png",
+      }
+    : {
+        chibi: "elysia-chibi-actions-v1.png",
+        cursor: "elysia-cursor-sprite-v2.png",
+        shell: "elysia-shell-pixel-v2.png",
+        workRoot: "elysia-work-root-v2.png",
+        workCreate: "elysia-work-create-v2.png",
+        workResearch: "elysia-work-research-v2.png",
+        workAutomation: "elysia-work-automation-v2.png",
+        codexCapabilities: "elysia-codex-capabilities-v1.png",
+      };
+  const themeArtPath = (filename) => filename
+    ? fs.readFile(path.join(root, "assets", "theme-art", filename))
+    : Promise.resolve(null);
   const [
     art, video, elysiaChibi, elysiaCursor, elysiaShellPixel,
     elysiaWorkRoot, elysiaWorkCreate, elysiaWorkResearch, elysiaWorkAutomation,
@@ -452,28 +484,29 @@ async function loadPayload(themeDir) {
   ] = await Promise.all([
     fs.readFile(imagePath),
     videoPath ? fs.readFile(videoPath) : Promise.resolve(null),
-    fs.readFile(path.join(root, "assets", "theme-art", "elysia-chibi-actions-v1.png")),
-    fs.readFile(path.join(root, "assets", "theme-art", "elysia-cursor-sprite-v2.png")),
-    fs.readFile(path.join(root, "assets", "theme-art", "elysia-shell-pixel-v2.png")),
-    fs.readFile(path.join(root, "assets", "theme-art", "elysia-work-root-v2.png")),
-    fs.readFile(path.join(root, "assets", "theme-art", "elysia-work-create-v2.png")),
-    fs.readFile(path.join(root, "assets", "theme-art", "elysia-work-research-v2.png")),
-    fs.readFile(path.join(root, "assets", "theme-art", "elysia-work-automation-v2.png")),
-    fs.readFile(path.join(root, "assets", "theme-art", "elysia-codex-capabilities-v1.png")),
+    themeArtPath(artPack.chibi),
+    themeArtPath(artPack.cursor),
+    themeArtPath(artPack.shell),
+    themeArtPath(artPack.workRoot),
+    themeArtPath(artPack.workCreate),
+    themeArtPath(artPack.workResearch),
+    themeArtPath(artPack.workAutomation),
+    themeArtPath(artPack.codexCapabilities),
   ]);
   const extension = path.extname(imagePath).toLowerCase();
   const mime = extension === ".jpg" || extension === ".jpeg" ? "image/jpeg"
     : extension === ".webp" ? "image/webp" : "image/png";
   const artDataUrl = `data:${mime};base64,${art.toString("base64")}`;
   const videoDataUrl = video ? `data:video/mp4;base64,${video.toString("base64")}` : "";
-  const elysiaChibiDataUrl = `data:image/png;base64,${elysiaChibi.toString("base64")}`;
-  const elysiaCursorDataUrl = `data:image/png;base64,${elysiaCursor.toString("base64")}`;
-  const elysiaShellPixelDataUrl = `data:image/png;base64,${elysiaShellPixel.toString("base64")}`;
-  const elysiaWorkRootDataUrl = `data:image/png;base64,${elysiaWorkRoot.toString("base64")}`;
-  const elysiaWorkCreateDataUrl = `data:image/png;base64,${elysiaWorkCreate.toString("base64")}`;
-  const elysiaWorkResearchDataUrl = `data:image/png;base64,${elysiaWorkResearch.toString("base64")}`;
-  const elysiaWorkAutomationDataUrl = `data:image/png;base64,${elysiaWorkAutomation.toString("base64")}`;
-  const elysiaCodexCapabilitiesDataUrl = `data:image/png;base64,${elysiaCodexCapabilities.toString("base64")}`;
+  const imageDataUrl = (data) => data ? `data:image/png;base64,${data.toString("base64")}` : "";
+  const elysiaChibiDataUrl = imageDataUrl(elysiaChibi);
+  const elysiaCursorDataUrl = imageDataUrl(elysiaCursor);
+  const elysiaShellPixelDataUrl = imageDataUrl(elysiaShellPixel);
+  const elysiaWorkRootDataUrl = imageDataUrl(elysiaWorkRoot);
+  const elysiaWorkCreateDataUrl = imageDataUrl(elysiaWorkCreate);
+  const elysiaWorkResearchDataUrl = imageDataUrl(elysiaWorkResearch);
+  const elysiaWorkAutomationDataUrl = imageDataUrl(elysiaWorkAutomation);
+  const elysiaCodexCapabilitiesDataUrl = imageDataUrl(elysiaCodexCapabilities);
   const bridgePayload = bridgeTemplate.replace(
     "__DREAM_PET_OVERLAY_CSS_JSON__",
     JSON.stringify(extractPetOverlayCss(css)),
@@ -536,7 +569,9 @@ async function verifyRemovedSession(session) {
     !document.documentElement.style.getPropertyValue('--elysia-codex-capabilities-art') &&
     [...document.querySelectorAll('diffs-container')].every((host) =>
       !host.shadowRoot?.querySelector('style[data-dream-diff-contrast]')) &&
-    !document.querySelector('[data-dream-copy-role="work-heading"], [data-dream-copy-role="codex-heading"]') &&
+    !document.querySelector(
+      '[data-dream-copy-role="chat-heading"], [data-dream-copy-role="work-heading"], [data-dream-copy-role="codex-heading"]'
+    ) &&
     !window.__CODEX_DREAM_SKIN_STATE__
   )()`);
 }
@@ -1317,6 +1352,7 @@ async function verifySession(session) {
       document.documentElement.getAttribute('data-dream-product-mode') || '';
     const homeMode = home?.getAttribute('data-dream-home-mode') || '';
     const workView = home?.getAttribute('data-dream-work-view') || '';
+    const chatHeading = home?.querySelector('[data-dream-copy-role="chat-heading"]') ?? null;
     const workHeading = home?.querySelector('[data-dream-copy-role="work-heading"]') ?? null;
     const codexHeading = home?.querySelector('[data-dream-copy-role="codex-heading"]') ?? null;
     const chatProjectConflictVisible = Boolean(home && [...home.querySelectorAll(
@@ -1573,6 +1609,8 @@ async function verifySession(session) {
       productSwitcherLabel: productSwitcher?.getAttribute('aria-label') || '',
       homeMode,
       workView,
+      chatHeading: chatHeading?.textContent?.trim() || null,
+      chatHeadingOriginal: chatHeading?.getAttribute('data-dream-original-text') || null,
       workHeading: workHeading?.textContent?.trim() || null,
       workHeadingOriginal: workHeading?.getAttribute('data-dream-original-text') || null,
       codexHeading: codexHeading?.textContent?.trim() || null,
@@ -1666,12 +1704,19 @@ async function verifySession(session) {
     );
     const rightDiffPass = !result.rightDiff || (
       result.rightDiff.shadowOpen && result.rightDiff.shadowStylePresent &&
-      result.rightDiff.hostEditorForeground.toLowerCase() === '#5a3b65' &&
+      result.rightDiff.hostEditorForeground.toLowerCase() === (
+        window.__CODEX_DREAM_SKIN_STATE__?.themeId === 'firefly-maid-garden' ? '#31545a' : '#5a3b65'
+      ) &&
       result.rightDiff.whiteSamples.length === 0
     );
     const basePass = commonPass && routePass && composerPass && rightDiffPass;
+    const expectedWorkHeading = window.__CODEX_DREAM_SKIN_STATE__?.workHeading ||
+      '嗨♪ 今天想和我一起完成什么呢？';
+    const expectedChatHeading = window.__CODEX_DREAM_SKIN_STATE__?.chatHeading || '';
+    const expectedCodexHeading = window.__CODEX_DREAM_SKIN_STATE__?.codexHeading ||
+      '今天想让代码实现怎样的想法？';
     const homeCopySafe = result.homeMode !== 'work' || (
-      result.workHeading === '嗨♪ 今天想和我一起完成什么呢？' &&
+      result.workHeading === expectedWorkHeading &&
       result.workHeadingOriginal === 'What should we work on?'
     );
     const cardsContained = visibleCards.every((item) =>
@@ -1687,6 +1732,11 @@ async function verifySession(session) {
       )
     );
     const chatStateSafe = result.homeMode !== 'chat' || (
+      (!expectedChatHeading || (
+        result.chatHeading === expectedChatHeading &&
+        Boolean(result.chatHeadingOriginal) &&
+        result.chatHeadingOriginal !== result.chatHeading
+      )) &&
       result.workView === '' && result.backCardCount === 0 && !result.chatProjectConflictVisible &&
       result.chatComposerHitTargets?.editor.hit && result.chatComposerHitTargets.buttons.length >= 3 &&
       result.chatComposerHitTargets.buttons.every((item) => item.hit) &&
@@ -1696,7 +1746,7 @@ async function verifySession(session) {
     );
     const codexStateSafe = result.productMode !== 'codex' || (
       result.homeMode === 'codex' && result.workView === '' &&
-      result.codexHeading === '今天想让代码绽放出怎样的奇迹呢？' &&
+      result.codexHeading === expectedCodexHeading &&
       Boolean(result.codexHeadingOriginal) &&
       result.codexHeadingOriginal !== result.codexHeading &&
       result.nativeCardCount === 4 && result.visibleCardCount === 4 && result.backCardCount === 0 &&
@@ -1750,7 +1800,9 @@ async function runOneShot(options) {
     includeAvatarOverlay || options.mode === "remove",
     includePetComposition,
   );
-  const loaded = (options.mode === "once" || options.reload) ? await loadPayload(options.themeDir) : null;
+  const loaded = (["once", "apply"].includes(options.mode) || options.reload)
+    ? await loadPayload(options.themeDir)
+    : null;
   const payload = loaded?.payload ?? null;
   const bridgePayload = loaded?.bridgePayload ?? null;
   const compositionPayload = loaded?.compositionPayload ?? null;
@@ -1817,7 +1869,7 @@ async function runOneShot(options) {
         continue;
       }
       if (options.mode === "remove") await removeFromSession(session);
-      else if (options.mode === "once") await applyToSession(session, payload);
+      else if (["once", "apply"].includes(options.mode)) await applyToSession(session, payload);
 
       if (options.reload) {
         await session.send("Page.reload", { ignoreCache: true });
@@ -1827,7 +1879,9 @@ async function runOneShot(options) {
 
       const result = options.mode === "remove"
         ? await verifyRemovedSession(session)
-        : await waitForVerifiedSession(session, options.timeoutMs);
+        : options.mode === "apply"
+          ? await probeInstalledSession(session)
+          : await waitForVerifiedSession(session, options.timeoutMs);
       record = { targetId: target.id, title: target.title, url: target.url, probe, result };
       results.push(record);
 

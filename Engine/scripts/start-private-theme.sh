@@ -41,6 +41,23 @@ fi
 DEBUG_READY="false"
 if verified_cdp_endpoint "$PORT"; then DEBUG_READY="true"; fi
 
+# A running verified loopback session can switch curated themes without repeating
+# the slow full overlay compatibility matrix. Reuse the existing safe hot-reload
+# path, then require a versioned main-page survival probe. Any miss falls through
+# to the original full startup and verification path below.
+if [ "$DEBUG_READY" = "true" ]; then
+  HOT_PROBE_PATH="/tmp/dream-skin-hot-probe.$$.json"
+  if hot_reapply_theme "$PORT" 12000 \
+    && "$NODE" "$INJECTOR" --probe-installed --port "$PORT" --theme-dir "$THEME_DIR" --timeout-ms 6000 \
+      >"$HOT_PROBE_PATH" 2>/dev/null \
+    && /usr/bin/grep -q '"pass": true' "$HOT_PROBE_PATH" 2>/dev/null; then
+    /bin/rm -f "$HOT_PROBE_PATH"
+    printf '小小GPT美化工坊 主题已快速切换，端口 %s。\n' "$PORT"
+    exit 0
+  fi
+  /bin/rm -f "$HOT_PROBE_PATH"
+fi
+
 if codex_is_running && [ "$DEBUG_READY" = "false" ]; then
   if [ "$PROMPT_RESTART" = "true" ] && [ "$RESTART_EXISTING" = "false" ]; then
     /usr/bin/osascript -e 'display dialog "Codex 需要重启一次才能启用小小GPT美化工坊。" buttons {"取消", "重启并应用"} default button "重启并应用" with title "小小GPT美化工坊"' >/dev/null \
