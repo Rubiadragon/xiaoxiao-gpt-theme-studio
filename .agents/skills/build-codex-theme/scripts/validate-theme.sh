@@ -93,6 +93,66 @@ fi
   echo "Runtime verifier must exercise the pet-to-composer talk bridge." >&2
   exit 1
 }
+/usr/bin/grep -F 'stop_competing_private_injector "$port"' \
+  "$REPO_ROOT/Engine/scripts/common-macos.sh" >/dev/null || {
+  echo "Public launcher must stop a verified same-port private injector before launch." >&2
+  exit 1
+}
+/usr/bin/grep -F 'LC_ALL=C /bin/ps -p "$1" -o lstart=' \
+  "$REPO_ROOT/Engine/scripts/common-macos.sh" >/dev/null || {
+  echo "Injector PID identity must use a locale-stable process start time." >&2
+  exit 1
+}
+/usr/bin/grep -F 'stop_owned_watch_injector_pid "$prior_job_pid" "$INJECTOR"' \
+  "$REPO_ROOT/Engine/scripts/common-macos.sh" >/dev/null || {
+  echo "Injector relaunch must stop the process owned by the previous launchd job." >&2
+  exit 1
+}
+/usr/bin/grep -F 'Prepare the complete replacement asset set before touching the active' \
+  "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null || {
+  echo "Renderer must prepare replacement assets before releasing the active theme." >&2
+  exit 1
+}
+/usr/bin/grep -F 'main[data-app-shell-main-surface]' \
+  "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null || {
+  echo "Renderer must support the Codex 26.727 semantic main-surface contract." >&2
+  exit 1
+}
+/usr/bin/grep -F 'aria-label="撰写器模式"' \
+  "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null || {
+  echo "Renderer must support the localized Codex 26.727 composer-mode group." >&2
+  exit 1
+}
+/usr/bin/grep -F '本地项目不支持聊天' \
+  "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null || {
+  echo "Renderer must safely dismiss the localized local-project chat conflict." >&2
+  exit 1
+}
+/usr/bin/grep -F 'if (lastKnownProductMode) return lastKnownProductMode;' \
+  "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null || {
+  echo "Renderer must preserve the last product identity while the sidebar is collapsed." >&2
+  exit 1
+}
+/usr/bin/grep -F "const taskComposerExpected = result.threadRoute" \
+  "$REPO_ROOT/Engine/scripts/injector.mjs" >/dev/null || {
+  echo "Runtime verifier must distinguish thread pages from other shell routes." >&2
+  exit 1
+}
+/usr/bin/grep -F "result.productMode !== 'codex' || !result.homeRoute" \
+  "$REPO_ROOT/Engine/scripts/injector.mjs" >/dev/null || {
+  echo "Runtime verifier must apply Codex capability-card checks only on the home route." >&2
+  exit 1
+}
+/usr/bin/grep -F 'updateUI(true);' \
+  "$REPO_ROOT/Engine/assets/pet-overlay-bridge.js" >/dev/null || {
+  echo "Pet overlay user interactions must flush layout without a throttled animation frame." >&2
+  exit 1
+}
+/usr/bin/grep -F '["once", "apply", "verify"].includes(options.mode)' \
+  "$REPO_ROOT/Engine/scripts/injector.mjs" >/dev/null || {
+  echo "Repeated verification must start from a freshly idempotent pet bridge." >&2
+  exit 1
+}
 bash -n \
   "$REPO_ROOT/build-app.sh" \
   "$REPO_ROOT/Engine/scripts/common-macos.sh" \

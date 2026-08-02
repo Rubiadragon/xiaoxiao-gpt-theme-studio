@@ -206,7 +206,7 @@
     pendingRequestId = "";
     clearTimeout(actionTimeoutTimer);
     actionTimeoutTimer = 0;
-    updateUI();
+    updateUI(true);
   };
 
   const clearHoverClose = () => {
@@ -818,8 +818,14 @@
     lastPublishedSignature = signature;
     channel.postMessage(payload);
   };
-  const updateUI = () => {
-    scheduleLayout();
+  const updateUI = (immediate = false) => {
+    if (immediate) {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      layoutUI();
+    } else {
+      scheduleLayout();
+    }
     publishOverlayState();
   };
 
@@ -835,7 +841,7 @@
     clearTimeout(feedbackTimer);
     feedbackTimer = 0;
     if (open) requestHostState();
-    updateUI();
+    updateUI(true);
   };
 
   const requestAction = (action, details = {}) => {
@@ -982,11 +988,11 @@
     }
     else if (control.dataset.petLocalAction === "more") {
       layer = "secondary";
-      updateUI();
+      updateUI(true);
       requestAnimationFrame(() => uiRoot?.querySelector('[data-pet-local-action="back"]')?.focus?.());
     } else if (control.dataset.petLocalAction === "back") {
       layer = "primary";
-      updateUI();
+      updateUI(true);
       requestAnimationFrame(() => uiRoot?.querySelector('[data-pet-overlay-action="current"]')?.focus?.());
     } else if (control.dataset.petLocalAction === "close") {
       closeDock();
@@ -1042,7 +1048,7 @@
       metrics.hoverOpens += 1;
       requestHostState();
     }
-    updateUI();
+    updateUI(true);
   };
   const onPointerOut = (event) => {
     const targetMascot = mascotFor(event.target);

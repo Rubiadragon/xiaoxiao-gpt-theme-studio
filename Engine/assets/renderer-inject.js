@@ -9,6 +9,8 @@
   const CURSOR_ID = "codex-dream-skin-cursor";
   const DIFF_CONTRAST_STYLE_ATTR = "data-dream-diff-contrast";
   const FULL_ACCESS_BANNER_ATTR = "data-dream-full-access-banner";
+  const MAIN_SURFACE_SELECTOR = "main.main-surface, main[data-app-shell-main-surface]";
+  const MAIN_SURFACE_COMPAT_ATTR = "data-dream-main-surface-compat";
   const SHELL_ATTR = "data-dream-shell";
   const APPEARANCE_KEY = "__CODEX_DREAM_SKIN_ORIGINAL_APPEARANCE__";
   const VERSION = __DREAM_SKIN_VERSION_JSON__;
@@ -36,6 +38,48 @@
     previous?.lastKnownProductMode === "chatgpt"
     ? previous.lastKnownProductMode
     : "";
+  const preparedObjectUrls = [];
+  const dataUrlToObjectUrl = (dataUrl, fallbackMime) => {
+    if (!dataUrl) return null;
+    const comma = dataUrl.indexOf(",");
+    const mime = /^data:([^;,]+)/.exec(dataUrl)?.[1] || fallbackMime;
+    const binary = atob(dataUrl.slice(comma + 1));
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+    const objectUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    preparedObjectUrls.push(objectUrl);
+    return objectUrl;
+  };
+  let artUrl = null;
+  let videoUrl = null;
+  let elysiaChibiUrl = null;
+  let elysiaCursorUrl = null;
+  let elysiaShellPixelUrl = null;
+  let elysiaWorkRootUrl = null;
+  let elysiaWorkCreateUrl = null;
+  let elysiaWorkResearchUrl = null;
+  let elysiaWorkAutomationUrl = null;
+  let elysiaCodexCapabilitiesUrl = null;
+  try {
+    /*
+     * Prepare the complete replacement asset set before touching the active
+     * theme. If a malformed/oversized payload fails to decode, the prior visual
+     * state stays intact instead of losing its video and blob-backed artwork.
+     */
+    artUrl = dataUrlToObjectUrl(artDataUrl, "image/png");
+    videoUrl = dataUrlToObjectUrl(videoDataUrl, "video/mp4");
+    elysiaWorkRootUrl = dataUrlToObjectUrl(elysiaWorkRootDataUrl, "image/png");
+    elysiaChibiUrl = dataUrlToObjectUrl(elysiaChibiDataUrl, "image/png") || elysiaWorkRootUrl;
+    elysiaCursorUrl = dataUrlToObjectUrl(elysiaCursorDataUrl, "image/png");
+    elysiaShellPixelUrl = dataUrlToObjectUrl(elysiaShellPixelDataUrl, "image/png");
+    elysiaWorkCreateUrl = dataUrlToObjectUrl(elysiaWorkCreateDataUrl, "image/png");
+    elysiaWorkResearchUrl = dataUrlToObjectUrl(elysiaWorkResearchDataUrl, "image/png");
+    elysiaWorkAutomationUrl = dataUrlToObjectUrl(elysiaWorkAutomationDataUrl, "image/png");
+    elysiaCodexCapabilitiesUrl = dataUrlToObjectUrl(elysiaCodexCapabilitiesDataUrl, "image/png");
+  } catch (error) {
+    for (const objectUrl of preparedObjectUrls) URL.revokeObjectURL(objectUrl);
+    throw error;
+  }
   if (previous?.observer) previous.observer.disconnect();
   if (previous?.timer) clearInterval(previous.timer);
   if (previous?.scheduler?.timeout) clearTimeout(previous.scheduler.timeout);
@@ -65,25 +109,6 @@
   }
   if (previous?.videoUrl) URL.revokeObjectURL(previous.videoUrl);
 
-  const dataUrlToObjectUrl = (dataUrl, fallbackMime) => {
-    if (!dataUrl) return null;
-    const comma = dataUrl.indexOf(",");
-    const mime = /^data:([^;,]+)/.exec(dataUrl)?.[1] || fallbackMime;
-    const binary = atob(dataUrl.slice(comma + 1));
-    const bytes = new Uint8Array(binary.length);
-    for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-    return URL.createObjectURL(new Blob([bytes], { type: mime }));
-  };
-  const artUrl = dataUrlToObjectUrl(artDataUrl, "image/png");
-  const videoUrl = dataUrlToObjectUrl(videoDataUrl, "video/mp4");
-  const elysiaChibiUrl = dataUrlToObjectUrl(elysiaChibiDataUrl, "image/png");
-  const elysiaCursorUrl = dataUrlToObjectUrl(elysiaCursorDataUrl, "image/png");
-  const elysiaShellPixelUrl = dataUrlToObjectUrl(elysiaShellPixelDataUrl, "image/png");
-  const elysiaWorkRootUrl = dataUrlToObjectUrl(elysiaWorkRootDataUrl, "image/png");
-  const elysiaWorkCreateUrl = dataUrlToObjectUrl(elysiaWorkCreateDataUrl, "image/png");
-  const elysiaWorkResearchUrl = dataUrlToObjectUrl(elysiaWorkResearchDataUrl, "image/png");
-  const elysiaWorkAutomationUrl = dataUrlToObjectUrl(elysiaWorkAutomationDataUrl, "image/png");
-  const elysiaCodexCapabilitiesUrl = dataUrlToObjectUrl(elysiaCodexCapabilitiesDataUrl, "image/png");
   let videoElement = null;
   let performanceModeActive = false;
   let performanceMetrics = null;
@@ -230,9 +255,18 @@
     const findProductSwitcher = () => buttons().find((node) =>
       interactive(node) && /^\u5207\u6362\u6a21\u5f0f|^Switch mode/i.test(node.getAttribute("aria-label") || ""));
     const findComposerModeButton = (mode) => {
-      const group = document.querySelector('[role="group"][aria-label="Composer mode"]');
-      return [...group?.querySelectorAll("button") || []].find((node) =>
-        interactive(node) && normalizedText(node).toLowerCase() === mode.toLowerCase()) || null;
+      const group = document.querySelector(
+        '[role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]'
+      );
+      const expected = mode.toLowerCase();
+      return [...group?.querySelectorAll("button") || []].find((node) => {
+        const value = normalizedText(node).toLowerCase();
+        return interactive(node) && (
+          value === expected ||
+          (expected === "chat" && value === "聊天") ||
+          (expected === "work" && value === "工作")
+        );
+      }) || null;
     };
     const findHeaderToggle = (pattern) => buttons().filter((node) => interactive(node) &&
       pattern.test(node.getAttribute("aria-label") || "")).sort((left, right) =>
@@ -248,9 +282,13 @@
       return "unknown";
     };
     const currentComposerMode = () => {
-      const selected = document.querySelector('[role="group"][aria-label="Composer mode"] button[aria-pressed="true"]');
+      const selected = document.querySelector(
+        ':is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button[aria-pressed="true"]'
+      );
       const value = normalizedText(selected).toLowerCase();
-      return value === "chat" || value === "work" ? value : "";
+      if (value === "chat" || value === "聊天") return "chat";
+      if (value === "work" || value === "工作") return "work";
+      return "";
     };
     const hasWaitingControl = () => buttons().some((node) => interactive(node) &&
       /^(\u5141\u8bb8|\u6279\u51c6|\u786e\u8ba4|\u7ee7\u7eed|Allow|Approve|Confirm|Continue)/i.test(
@@ -272,7 +310,9 @@
     const collectAvoidRects = () => {
       const entries = [
         [document.querySelector(".composer-surface-chrome"), "composer"],
-        [document.querySelector('[role="group"][aria-label="Composer mode"]'), "mode"],
+        [document.querySelector(
+          '[role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]'
+        ), "mode"],
         [[...document.querySelectorAll("button")].find((node) =>
           /\u4e34\u65f6\u804a\u5929|temporary chat/i.test(node.getAttribute("aria-label") || "")), "temporary-chat"],
         [[...document.querySelectorAll("header")].find(visible), "header"],
@@ -818,10 +858,14 @@
 
   const dismissChatProjectConflict = (home, homeMode) => {
     if (!home || homeMode !== "chat" || !IS_CURATED_LIGHT_THEME) return false;
+    const isConflictCopy = (value) => [
+      "Local projects don't support Chat",
+      "本地项目不支持聊天",
+    ].includes(String(value || "").trim());
     const menu = [...home.querySelectorAll(
       '[data-composer-overlay-floating-ui="true"] .composer-home-top-menu'
     )].find((candidate) => [...candidate.querySelectorAll("div")].some((node) =>
-      node.childElementCount === 0 && node.textContent?.trim() === "Local projects don't support Chat"));
+      node.childElementCount === 0 && isConflictCopy(node.textContent)));
     if (!menu) return false;
 
     const now = performance.now();
@@ -905,7 +949,7 @@
     // Background luminance of main surfaces
     const samples = [
       body,
-      document.querySelector("main.main-surface"),
+      document.querySelector(MAIN_SURFACE_SELECTOR),
       document.querySelector("aside.app-shell-left-panel"),
     ].filter(Boolean);
     let votesLight = 0;
@@ -1017,6 +1061,23 @@
     performanceMetrics = { scrollHeight, nodeCount, imageCount, dataImageCount };
     setClass(root, "dream-skin-performance-mode", performanceModeActive);
     setAttribute(root, "data-dream-performance", performanceModeActive ? "active" : "full");
+  };
+
+  /**
+   * Codex 26.727 replaced the legacy `main.main-surface` class with the stable
+   * app-shell contract `data-app-shell-main-surface`. The theme CSS intentionally
+   * remains scoped to `.main-surface`, so bridge only this verified official
+   * surface and record ownership for exact cleanup. Older clients keep their
+   * native class and are left untouched.
+   */
+  const findShellMain = () => {
+    const shellMain = document.querySelector(MAIN_SURFACE_SELECTOR) || document.querySelector("main");
+    if (shellMain?.matches?.('main[data-app-shell-main-surface]') &&
+        !shellMain.classList.contains("main-surface")) {
+      setClass(shellMain, "main-surface", true);
+      setAttribute(shellMain, MAIN_SURFACE_COMPAT_ATTR, "true");
+    }
+    return shellMain;
   };
 
   const createCursorController = () => {
@@ -1360,7 +1421,7 @@
       style.dataset.dreamSkinVersion = VERSION;
     }
 
-    const shellMain = document.querySelector("main.main-surface") || document.querySelector("main");
+    const shellMain = findShellMain();
     updatePerformanceMode(root, shellMain);
     const homeIndicator = document.querySelector('[data-testid="home-icon"]');
     const homeSignal = document.querySelector('[data-feature="game-source"]') ||
@@ -1370,9 +1431,11 @@
       document.querySelector('[role="main"][class*="home-main-content"]') || null;
     const nativeSuggestions = home?.querySelector('.group\\/home-suggestions') || null;
     const productMode = detectProductMode();
-    const activeComposerMode = document.querySelector(
-      '[role="group"][aria-label="Composer mode"] button[aria-pressed="true"]'
+    const activeComposerModeText = document.querySelector(
+      ':is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button[aria-pressed="true"]'
     )?.textContent?.trim().toLowerCase();
+    const activeComposerMode = activeComposerModeText === "聊天" ? "chat" :
+      activeComposerModeText === "工作" ? "work" : activeComposerModeText;
     const homeMode = !home || productMode === "unknown" ? "" :
       productMode === "codex" ? "codex" :
         ((nativeSuggestions || activeComposerMode === "work") ? "work" : "chat");
@@ -1596,6 +1659,10 @@
     });
     document.querySelectorAll('[data-dream-work-back-wrapper="true"]').forEach((node) => node.remove());
     document.querySelectorAll(".dream-skin-home-shell").forEach((node) => node.classList.remove("dream-skin-home-shell"));
+    document.querySelectorAll(`main[${MAIN_SURFACE_COMPAT_ATTR}="true"]`).forEach((node) => {
+      node.classList.remove("main-surface");
+      node.removeAttribute(MAIN_SURFACE_COMPAT_ATTR);
+    });
     document.getElementById(STYLE_ID)?.remove();
     document.getElementById(CHROME_ID)?.remove();
     document.getElementById("codex-dream-skin-pet-companion")?.remove();
