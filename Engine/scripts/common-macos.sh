@@ -25,8 +25,10 @@ APP_ERROR_LOG="$STATE_ROOT/codex-launch-error.log"
 START_ERROR_LOG="$STATE_ROOT/start-error.log"
 CODEX_APP_JOB_LABEL="com.rubiadragon.qingyu-theme-studio.app"
 INJECTOR_JOB_LABEL="com.rubiadragon.qingyu-theme-studio.injector"
+PRIVATE_INJECTOR_JOB_LABEL="com.rubiadragon.codex-personal-themes.injector"
+PRIVATE_STATE_PATH="$HOME/Library/Application Support/CodexPersonalThemes/state.json"
 EXPECTED_CODEX_TEAM_ID="${CODEX_EXPECTED_TEAM_ID:-2DC432GLL2}"
-SKIN_VERSION="0.8.2"
+SKIN_VERSION="0.8.4"
 
 fail() {
   local message="$*"
@@ -129,7 +131,7 @@ codex_is_running() {
 }
 
 process_started_at() {
-  /bin/ps -p "$1" -o lstart= 2>/dev/null | /usr/bin/awk '{$1=$1; print}'
+  LC_ALL=C /bin/ps -p "$1" -o lstart= 2>/dev/null | /usr/bin/awk '{$1=$1; print}'
 }
 
 stop_codex() {
@@ -387,13 +389,110 @@ stop_recorded_injector() {
   return 0
 }
 
+state_field_from_file() {
+  local file="$1"
+  local key="$2"
+  [ -f "$file" ] || return 0
+  "$NODE" -e '
+    const fs = require("node:fs");
+    const value = JSON.parse(fs.readFileSync(process.argv[1], "utf8"))[process.argv[2]];
+    if (value !== undefined && value !== null) process.stdout.write(String(value));
+  ' "$file" "$key"
+}
+
+# Both editions can target the same verified loopback page. Stop only a
+# recorded same-port private injector whose exact job/PID, injector path,
+# command line and (for an orphan) locale-stable start time all agree.
+stop_competing_private_injector() {
+  local port="$1"
+  [ -f "$PRIVATE_STATE_PATH" ] || return 0
+
+  local saved_port="" pid="" recorded_pid="" job_pid=""
+  local saved_start="" saved_injector="" actual_start="" command_line=""
+  saved_port="$(state_field_from_file "$PRIVATE_STATE_PATH" port 2>/dev/null || true)"
+  [ "$saved_port" = "$port" ] || return 0
+  recorded_pid="$(state_field_from_file "$PRIVATE_STATE_PATH" injectorPid 2>/dev/null || true)"
+  job_pid="$(/bin/launchctl print "gui/$(/usr/bin/id -u)/$PRIVATE_INJECTOR_JOB_LABEL" 2>/dev/null \
+    | /usr/bin/awk '/^[[:space:]]*pid = [0-9]+/{print $3; exit}')"
+  pid="${job_pid:-$recorded_pid}"
+  case "$pid" in ''|0|*[!0-9]*) return 0 ;; esac
+  /bin/kill -0 "$pid" 2>/dev/null || {
+    /bin/launchctl remove "$PRIVATE_INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+    return 0
+  }
+
+  saved_start="$(state_field_from_file "$PRIVATE_STATE_PATH" injectorStartedAt 2>/dev/null || true)"
+  saved_injector="$(state_field_from_file "$PRIVATE_STATE_PATH" injectorPath 2>/dev/null || true)"
+  [ -n "$saved_injector" ] || return 0
+  command_line="$(/bin/ps -p "$pid" -o command= 2>/dev/null || true)"
+  case "$command_line" in
+    *"$saved_injector"*--watch*--port*"$port"*--theme-dir*) ;;
+    *) return 0 ;;
+  esac
+  if [ -z "$job_pid" ] && [ -n "$saved_start" ]; then
+    actual_start="$(process_started_at "$pid")"
+    [ -z "$actual_start" ] || [ "$actual_start" = "$saved_start" ] || return 0
+  fi
+
+  /bin/launchctl remove "$PRIVATE_INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+  /bin/kill -TERM "$pid" 2>/dev/null || true
+  local deadline=$((SECONDS + 4))
+  while /bin/kill -0 "$pid" 2>/dev/null && [ "$SECONDS" -lt "$deadline" ]; do
+    /bin/sleep 0.2
+  done
+  if /bin/kill -0 "$pid" 2>/dev/null; then
+    command_line="$(/bin/ps -p "$pid" -o command= 2>/dev/null || true)"
+    case "$command_line" in
+      *"$saved_injector"*--watch*) /bin/kill -KILL "$pid" 2>/dev/null || true ;;
+    esac
+  fi
+  printf '已停止同端口上的旧私人版主题引擎，避免与公开版重复注入。\n' >&2
+}
+
+stop_owned_watch_injector_pid() {
+  local pid="$1"
+  local expected_injector="$2"
+  case "$pid" in ''|0|*[!0-9]*) return 0 ;; esac
+  /bin/kill -0 "$pid" 2>/dev/null || return 0
+
+  local command_line=""
+  command_line="$(/bin/ps -p "$pid" -o command= 2>/dev/null || true)"
+  case "$command_line" in
+    *"$expected_injector"*--watch*) ;;
+    *) return 1 ;;
+  esac
+
+  /bin/kill -TERM "$pid" 2>/dev/null || true
+  local deadline=$((SECONDS + 4))
+  while /bin/kill -0 "$pid" 2>/dev/null && [ "$SECONDS" -lt "$deadline" ]; do
+    /bin/sleep 0.2
+  done
+  if /bin/kill -0 "$pid" 2>/dev/null; then
+    command_line="$(/bin/ps -p "$pid" -o command= 2>/dev/null || true)"
+    case "$command_line" in
+      *"$expected_injector"*--watch*) /bin/kill -KILL "$pid" 2>/dev/null || true ;;
+      *) return 1 ;;
+    esac
+  fi
+  return 0
+}
+
 launch_injector_daemon() {
   local port="$1"
   local pid=""
+  local prior_job_pid=""
   local deadline=$((SECONDS + 10))
+  stop_competing_private_injector "$port"
   : > "$INJECTOR_LOG"
   : > "$INJECTOR_ERROR_LOG"
+
+  prior_job_pid="$(/bin/launchctl print "gui/$(/usr/bin/id -u)/$INJECTOR_JOB_LABEL" 2>/dev/null \
+    | /usr/bin/awk '/^[[:space:]]*pid = [0-9]+/{print $3; exit}')"
   /bin/launchctl remove "$INJECTOR_JOB_LABEL" >/dev/null 2>&1 || true
+  if [ -n "$prior_job_pid" ]; then
+    stop_owned_watch_injector_pid "$prior_job_pid" "$INJECTOR" \
+      || fail "Refused to stop an unexpected process behind the public injector job."
+  fi
   # Removing a submitted job is asynchronous. Wait until launchd has actually
   # released the label before submitting its replacement.
   local remove_deadline=$((SECONDS + 4))
@@ -401,6 +500,9 @@ launch_injector_daemon() {
     [ "$SECONDS" -lt "$remove_deadline" ] || break
     /bin/sleep 0.1
   done
+  if /bin/launchctl print "gui/$(/usr/bin/id -u)/$INJECTOR_JOB_LABEL" >/dev/null 2>&1; then
+    fail "The previous public injector job did not release its launchd label."
+  fi
 
   # Prefer a user launchd job so the theme survives launcher/terminal exit.
   /bin/launchctl submit -l "$INJECTOR_JOB_LABEL" -o "$INJECTOR_LOG" -e "$INJECTOR_ERROR_LOG" -- \
@@ -477,11 +579,10 @@ hot_reapply_theme() {
   local old
   while IFS= read -r old; do
     [ -n "$old" ] || continue
-    /bin/kill -TERM "$old" 2>/dev/null || true
+    stop_owned_watch_injector_pid "$old" "$INJECTOR" || true
   done < <(/bin/ps -axo pid=,command= | /usr/bin/awk -v inj="$INJECTOR" '
     index($0, inj) && index($0, "--watch") { print $1 }
   ')
-  /bin/sleep 0.15
 
   local inj_pid
   inj_pid="$(launch_injector_daemon "$port")"

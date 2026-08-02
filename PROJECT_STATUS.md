@@ -1,10 +1,19 @@
 # 小小GPT美化工坊公开发行版状态
 
-更新时间：2026-07-24
+更新时间：2026-08-02
 
-当前版本：0.8.2（build 45）
+当前版本：0.8.4（build 47）
 
-## 最新同步（2026-07-24 17:25，Halifax）
+## 最新同步（2026-08-02，Halifax）
+
+- 公开版已在私人版 0.8.4 完整验收后顺序迁移官方 ChatGPT / Codex `26.727.51351`（构建 6119）兼容修复。新版主内容区改用 `main[data-app-shell-main-surface]` 后，引擎会只给已验证的官方语义主内容区补旧 CSS 兼容类，并在暂停时精确清理；旧客户端原有 `main.main-surface` 不受改写。
+- 中文 Composer 模式现同时识别 `Composer mode` / `撰写器模式`、Chat / 聊天、Work / 工作；本地项目冲突提示同时支持英文与“本地项目不支持聊天”。公开版原有的侧栏折叠产品身份缓存、爱莉 Chat 安全间距、双主题 Codex 空 `home-banners` 布局修复均保留，没有被私人版差异覆盖。
+- 重注入改为先准备完整新一轮 blob 素材，成功后才释放旧主题；流萤 Work 根图不再作为 chibi 重复传输。公开版启动器增加与私人版对称的同端口冲突保护：只在对方状态、精确 launchd job / PID、注入器路径、`--watch` 命令和端口全部一致时停止旧私人引擎；自身热更新也固定使用 `C` locale 校验启动时间，并等待旧 job 确实释放，避免双注入白屏和 PID 复用。
+- 验收器用 `.thread-scroll-container` 区分任务页与插件等普通 Shell 页面，Codex 四张能力卡只在真实 Codex 首页验收，不再把 Codex 任务页误判为首页。官方 Pets 桥在用户操作时立即刷新布局，每次验证从幂等新桥开始；真实主页面、精确 `/avatar-overlay`、原生 mascot、悬浮展开与完整合成压力矩阵均通过。
+- 真实公开版流萤回归覆盖 Work、Chat、Codex、插件、设置、账户菜单、短任务和长任务：Work 为 3 张官方卡，Codex 为 4 张官方卡，Chat 编辑器与 4 个可见按钮中心点全部命中；三个首页动态视频可见、无横向溢出。任务页只显示静态封面、视频不可见、Composer 保持 `sticky bottom: 0`。长任务在 `scrollHeight=10,277`、`22` 张图片时自动进入 `performance=active`；切回短任务后自动恢复 `full`。公开版保留了自身已验收的双主题布局规则。
+- 源码与安装版 CSS、renderer 和 injector 哈希一致；两份 CSS 字节同步，JavaScript / Shell / plist、公开素材迁移守卫、完整构建、安装版、构建产物和官方 ChatGPT 严格签名验证全部通过。安装版为 `~/Applications/小小GPT美化工坊.app` 0.8.4（build 47）；验证结束后已恢复私人版 0.8.4 引擎，公开版没有留在后台与私人版重复注入，官方 `/Applications/ChatGPT.app` 未被修改。唯一构建警告仍是既有 macOS 15 同步视频取帧 API 弃用。
+
+## 前次同步（2026-07-24 17:25，Halifax）
 
 - 项目所有者已明确确认“萤火花庭（流萤）”素材可用于当前免费、非商业公开发行，并承担该产品决策。公开版已按完整路线移植私人稳定版 0.8.2：加入流萤动态首页、静态任务封面、Chat / Work / Codex 独立文案与语义卡图、流萤 Shell 夜间花园，以及与“始源花海（爱莉希雅）”隔离的配色和素材变量。该确认不表示米哈游官方授权，也不由代码许可证重新许可角色素材；边界已同步到 README、`THIRD_PARTY_NOTICES.md`、`ASSET_MANIFEST.md` 和流萤专项记录。
 - 公开版身份保持独立：App 名“小小GPT美化工坊”、Bundle ID `com.rubiadragon.qingyu-theme-studio`、可执行文件 `QingyuThemeStudio`、设置目录 `QingyuThemeStudio`、launchd 标签和 9341 调试端口均未改成私人版标识。已清理旧的本机绝对示例路径，并扫描本机路径、邮箱、任务/委派 ID、私人仓库地址和运行状态；除 Git worktree 自身的未跟踪 `.git` 指针外未发现进入发行内容的敏感信息。

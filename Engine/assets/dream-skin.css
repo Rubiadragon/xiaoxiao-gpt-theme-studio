@@ -3846,7 +3846,7 @@ html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="
   filter: none !important;
 }
 
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="group"][aria-label="Composer mode"] {
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) {
   width: 196px !important;
   height: 34px !important;
   padding: 3px !important;
@@ -3856,7 +3856,7 @@ html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="
   box-shadow: 0 5px 14px rgba(96, 137, 169, .09), inset 0 1px rgba(255, 255, 255, .68) !important;
 }
 
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="group"][aria-label="Composer mode"] > span:first-child {
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) > span:first-child {
   inset-inline: 3px !important;
   height: 28px !important;
   border-radius: 999px !important;
@@ -3864,7 +3864,7 @@ html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="
   filter: none !important;
 }
 
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="group"][aria-label="Composer mode"] > span:nth-child(2) {
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) > span:nth-child(2) {
   margin-block: 0 !important;
   height: 28px !important;
   border: 1px solid rgba(223, 102, 162, .30) !important;
@@ -3876,7 +3876,7 @@ html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="
   backdrop-filter: none !important;
 }
 
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="group"][aria-label="Composer mode"] button {
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button {
   height: 28px !important;
   padding-inline: 20px !important;
   border: 0 !important;
@@ -3888,12 +3888,12 @@ html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="
   text-shadow: none !important;
 }
 
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="group"][aria-label="Composer mode"] button[aria-pressed="true"] {
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button[aria-pressed="true"] {
   color: #9f3f75 !important;
   font-weight: 760 !important;
 }
 
-html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="group"][aria-label="Composer mode"] button[aria-pressed="false"]:is(:hover, :focus-visible) {
+html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button[aria-pressed="false"]:is(:hover, :focus-visible) {
   color: #4f8292 !important;
 }
 
@@ -3958,11 +3958,11 @@ html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="
 }
 
 @media (max-width: 820px) {
-  html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="group"][aria-label="Composer mode"] {
+  html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) {
     width: 168px !important;
   }
 
-  html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) [role="group"][aria-label="Composer mode"] button {
+  html.codex-dream-skin:is([data-dream-theme="elysia-origin"], [data-dream-theme="firefly-maid-garden"]) :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button {
     padding-inline: 12px !important;
   }
 
@@ -5422,14 +5422,14 @@ html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
 }
 
 html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
-  [role="group"][aria-label="Composer mode"] {
+  :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) {
   border-color: rgba(90, 187, 181, .30) !important;
   background: linear-gradient(90deg, rgba(208, 239, 234, .74), rgba(216, 237, 245, .72), rgba(247, 239, 214, .60)) !important;
   box-shadow: inset 0 1px rgba(255, 255, 255, .72), 0 4px 14px rgba(40, 96, 101, .09) !important;
 }
 
 html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
-  [role="group"][aria-label="Composer mode"] > span {
+  :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) > span {
   border: 1px solid rgba(90, 187, 181, .38) !important;
   background:
     radial-gradient(circle at 78% 18%, rgba(215, 168, 90, .20), transparent 36%),
@@ -5438,7 +5438,7 @@ html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
 }
 
 html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
-  [role="group"][aria-label="Composer mode"] button[aria-pressed="true"] {
+  :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button[aria-pressed="true"] {
   color: #2d716e !important;
   text-shadow: 0 1px rgba(255, 255, 255, .86) !important;
 }
@@ -5870,13 +5870,13 @@ html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
 }
 
 html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
-  [role="group"][aria-label="Composer mode"] > span:first-child {
+  :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) > span:first-child {
   border-color: rgba(90, 187, 181, .18) !important;
   background: rgba(218, 242, 238, .38) !important;
 }
 
 html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
-  [role="group"][aria-label="Composer mode"] > span:nth-child(2) {
+  :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) > span:nth-child(2) {
   border-color: rgba(90, 187, 181, .42) !important;
   background:
     radial-gradient(circle at 80% 18%, rgba(215, 168, 90, .19), transparent 36%),
@@ -5885,7 +5885,7 @@ html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
 }
 
 html.codex-dream-skin[data-dream-theme="firefly-maid-garden"] body
-  [role="group"][aria-label="Composer mode"] button[aria-pressed="true"] {
+  :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button[aria-pressed="true"] {
   color: #2d716e !important;
 }
 
@@ -7382,7 +7382,7 @@ html.codex-dream-skin:is(
 html.codex-dream-skin:is(
   [data-dream-theme="elysia-origin"],
   [data-dream-theme="firefly-maid-garden"]
-) body [role="group"][aria-label="Composer mode"] > span:first-child {
+) body :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) > span:first-child {
   border-color: var(--curated-line) !important;
   background: color-mix(in srgb, var(--curated-secondary) 15%, transparent) !important;
 }
@@ -7390,7 +7390,7 @@ html.codex-dream-skin:is(
 html.codex-dream-skin:is(
   [data-dream-theme="elysia-origin"],
   [data-dream-theme="firefly-maid-garden"]
-) body [role="group"][aria-label="Composer mode"] > span:nth-child(2) {
+) body :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) > span:nth-child(2) {
   border-color: var(--curated-line-strong) !important;
   background: var(--curated-hover) !important;
   box-shadow: 0 5px 15px color-mix(in srgb, var(--curated-secondary) 18%, transparent) !important;
@@ -7399,7 +7399,7 @@ html.codex-dream-skin:is(
 html.codex-dream-skin:is(
   [data-dream-theme="elysia-origin"],
   [data-dream-theme="firefly-maid-garden"]
-) body [role="group"][aria-label="Composer mode"] button[aria-pressed="true"] {
+) body :is([role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]) button[aria-pressed="true"] {
   color: var(--curated-accent) !important;
 }
 
