@@ -11,6 +11,16 @@
   const FULL_ACCESS_BANNER_ATTR = "data-dream-full-access-banner";
   const MAIN_SURFACE_SELECTOR = "main.main-surface, main[data-app-shell-main-surface]";
   const MAIN_SURFACE_COMPAT_ATTR = "data-dream-main-surface-compat";
+  const COMPOSER_SURFACE_SELECTOR =
+    '.composer-surface-chrome, ' +
+    '[data-composer-surface-variant][data-composer-layout]:has(' +
+      '[contenteditable="true"][role="textbox"], textarea)';
+  const COMPOSER_EDITOR_SELECTOR =
+    '.composer-surface-chrome [contenteditable="true"], ' +
+    '.composer-surface-chrome textarea, ' +
+    '[data-codex-composer="true"][contenteditable="true"], ' +
+    '[data-composer-surface-variant][data-composer-layout] [contenteditable="true"][role="textbox"], ' +
+    '[data-codex-composer-root] textarea';
   const SHELL_ATTR = "data-dream-shell";
   const APPEARANCE_KEY = "__CODEX_DREAM_SKIN_ORIGINAL_APPEARANCE__";
   const VERSION = __DREAM_SKIN_VERSION_JSON__;
@@ -170,11 +180,7 @@
       return read() || null;
     };
     const findComposerEditor = () => {
-      const candidates = document.querySelectorAll(
-        '.composer-surface-chrome [contenteditable="true"], ' +
-        '.composer-surface-chrome textarea, ' +
-        '[data-codex-composer="true"] [contenteditable="true"]'
-      );
+      const candidates = document.querySelectorAll(COMPOSER_EDITOR_SELECTOR);
       return [...candidates].find(visible) || null;
     };
     const readComposerDraft = (editor) => {
@@ -309,7 +315,7 @@
     };
     const collectAvoidRects = () => {
       const entries = [
-        [document.querySelector(".composer-surface-chrome"), "composer"],
+        [document.querySelector(COMPOSER_SURFACE_SELECTOR), "composer"],
         [document.querySelector(
           '[role="group"][aria-label="Composer mode"], [role="group"][aria-label="撰写器模式"]'
         ), "mode"],

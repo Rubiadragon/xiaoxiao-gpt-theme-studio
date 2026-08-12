@@ -1,10 +1,17 @@
 # 小小GPT美化工坊公开发行版状态
 
-更新时间：2026-08-02
+更新时间：2026-08-12
 
-当前版本：0.8.4（build 47）
+当前版本：0.8.5（build 48）
 
-## 最新同步（2026-08-02，Halifax）
+## 最新同步（2026-08-12，Halifax）
+
+- 公开版 0.8.5（build 48）在私人版完成真实页面验收后，顺序迁移官方 ChatGPT / Codex `26.803.61601`（构建 6396）通用兼容修复。官方已移除旧 `.composer-surface-chrome` 输入面板类；公开引擎现同时识别旧合同与新版 `[data-composer-surface-variant][data-composer-layout]` 语义容器、`[data-codex-composer="true"]` 编辑器。
+- Pets 的“聚焦输入框”和避让区域共用新版 Composer 合同；任务页粘性输入区验收兼容 `[data-thread-scroll-footer="true"]`。光标大小验收读取稳定的 `--elysia-cursor-scale`，避免动画瞬时矩阵造成误报。静态验收加入对应防回归守卫。
+- 本轮只迁移公开版可共享的兼容代码，没有复制“火花与花火”私人素材、第三主题注册或私人配置。独立窗口真实回归确认流萤 Work 首页 3 张原生卡、动态视频、语义 Composer 和 Pets 聚焦输入均正常；任务页使用静态封面、隐藏视频、`[data-thread-scroll-footer="true"]` 输入区保持 `sticky bottom: 0`，无横向溢出，官方 Pets 原生 mascot、唯一 dock 与 10 个动作合同通过。
+- 两份 CSS 未发生视觉修改并保持同步；JavaScript、Shell、plist、公开素材迁移守卫、完整构建、安装与临时签名验收通过。安装版为 `~/Applications/小小GPT美化工坊.app` 0.8.5（build 48）。官方应用未被修改、替换或重新签名；真实回归没有退出当前聊天窗口。
+
+## 前次同步（2026-08-02，Halifax）
 
 - 公开版已在私人版 0.8.4 完整验收后顺序迁移官方 ChatGPT / Codex `26.727.51351`（构建 6119）兼容修复。新版主内容区改用 `main[data-app-shell-main-surface]` 后，引擎会只给已验证的官方语义主内容区补旧 CSS 兼容类，并在暂停时精确清理；旧客户端原有 `main.main-surface` 不受改写。
 - 中文 Composer 模式现同时识别 `Composer mode` / `撰写器模式`、Chat / 聊天、Work / 工作；本地项目冲突提示同时支持英文与“本地项目不支持聊天”。公开版原有的侧栏折叠产品身份缓存、爱莉 Chat 安全间距、双主题 Codex 空 `home-banners` 布局修复均保留，没有被私人版差异覆盖。

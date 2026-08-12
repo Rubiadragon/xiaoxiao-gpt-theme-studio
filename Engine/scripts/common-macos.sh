@@ -28,7 +28,7 @@ INJECTOR_JOB_LABEL="com.rubiadragon.qingyu-theme-studio.injector"
 PRIVATE_INJECTOR_JOB_LABEL="com.rubiadragon.codex-personal-themes.injector"
 PRIVATE_STATE_PATH="$HOME/Library/Application Support/CodexPersonalThemes/state.json"
 EXPECTED_CODEX_TEAM_ID="${CODEX_EXPECTED_TEAM_ID:-2DC432GLL2}"
-SKIN_VERSION="0.8.4"
+SKIN_VERSION="0.8.5"
 
 fail() {
   local message="$*"

@@ -128,6 +128,21 @@ fi
   echo "Renderer must safely dismiss the localized local-project chat conflict." >&2
   exit 1
 }
+/usr/bin/grep -F '[data-composer-surface-variant][data-composer-layout]:has(' \
+  "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null || {
+  echo "Renderer must support the Codex 26.803 semantic Composer surface contract." >&2
+  exit 1
+}
+/usr/bin/grep -F '[data-codex-composer="true"][contenteditable="true"]' \
+  "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null || {
+  echo "Renderer must support the Codex 26.803 semantic Composer editor contract." >&2
+  exit 1
+}
+/usr/bin/grep -F "composerNode?.closest('[data-thread-scroll-footer=\"true\"], .sticky.bottom-0')" \
+  "$REPO_ROOT/Engine/scripts/injector.mjs" >/dev/null || {
+  echo "Runtime verifier must support the Codex 26.803 sticky thread footer contract." >&2
+  exit 1
+}
 /usr/bin/grep -F 'if (lastKnownProductMode) return lastKnownProductMode;' \
   "$REPO_ROOT/Engine/assets/renderer-inject.js" >/dev/null || {
   echo "Renderer must preserve the last product identity while the sidebar is collapsed." >&2
