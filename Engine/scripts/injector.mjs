@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 // Keep the injected runtime version aligned with the workshop bundle.
-const SKIN_VERSION = "0.8.4";
+const SKIN_VERSION = "0.8.5";
 const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);
 const MAX_ART_BYTES = 16 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 128 * 1024 * 1024;
@@ -269,7 +269,11 @@ async function probeSession(session) {
         document.documentElement?.getAttribute('data-window-type') === 'electron',
       shell: Boolean(document.querySelector('main.main-surface, main[data-app-shell-main-surface]')),
       sidebar: Boolean(document.querySelector('.app-shell-left-panel')),
-      composer: Boolean(document.querySelector('.composer-surface-chrome')),
+      composer: Boolean(document.querySelector(
+        '.composer-surface-chrome, ' +
+        '[data-composer-surface-variant][data-composer-layout]:has(' +
+          '[contenteditable="true"][role="textbox"], textarea)'
+      )),
       main: Boolean(document.querySelector('[role="main"]')),
       settings: Boolean(
         document.querySelector('.app-shell-left-panel nav') &&
@@ -1363,6 +1367,10 @@ async function probeInstalledSession(session) {
 
 async function verifySession(session) {
   return session.evaluate(`(async () => {
+    const composerSurfaceSelector =
+      '.composer-surface-chrome, ' +
+      '[data-composer-surface-variant][data-composer-layout]:has(' +
+        '[contenteditable="true"][role="textbox"], textarea)';
     const box = (node) => {
       if (!node) return null;
       const r = node.getBoundingClientRect();
@@ -1412,7 +1420,7 @@ async function verifySession(session) {
     const visibleCards = cardBoxes.filter((item) => item?.visible);
     const hero = box(home);
     const projectButton = box(home?.querySelector('.group\\\\/project-selector > button'));
-    const composerNode = document.querySelector('.composer-surface-chrome');
+    const composerNode = document.querySelector(composerSurfaceSelector);
     const composer = box(composerNode);
     const hitTarget = (node) => {
       const bounds = box(node);
@@ -1445,7 +1453,7 @@ async function verifySession(session) {
         ...hitTarget(node),
       })),
     } : null;
-    const composerDock = composerNode?.closest('.sticky.bottom-0') ?? null;
+    const composerDock = composerNode?.closest('[data-thread-scroll-footer="true"], .sticky.bottom-0') ?? null;
     const sidebar = box(document.querySelector('.app-shell-left-panel'));
     const rightDiffHost = document.querySelector(
       '[data-app-shell-focus-area="right-panel"] diffs-container'
@@ -1505,15 +1513,17 @@ async function verifySession(session) {
       }));
       await new Promise((resolve) => setTimeout(resolve, 140));
       const chromeCompact = cursor.classList.contains('is-chrome-compact');
-      const chromeCompactScale = Number(getComputedStyle(cursorMascot).transform
-        .match(/^matrix\\(([-\\d.]+)/)?.[1] || 0);
+      const chromeCompactScale = Number(
+        getComputedStyle(cursor).getPropertyValue('--elysia-cursor-scale') || 0
+      );
       cursor.dispatchEvent(new PointerEvent('pointermove', {
         bubbles: true, clientX: 36, clientY: 120, pointerType: 'mouse'
       }));
       await new Promise((resolve) => setTimeout(resolve, 140));
       const contentFullSize = !cursor.classList.contains('is-chrome-compact');
-      const contentScale = Number(getComputedStyle(cursorMascot).transform
-        .match(/^matrix\\(([-\\d.]+)/)?.[1] || 0);
+      const contentScale = Number(
+        getComputedStyle(cursor).getPropertyValue('--elysia-cursor-scale') || 0
+      );
       actionProbe?.dispatchEvent(new PointerEvent('pointermove', {
         bubbles: true, clientX: 36, clientY: 40, pointerType: 'mouse'
       }));
